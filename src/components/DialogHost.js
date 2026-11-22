@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../ui';
+import { Animated, popIn } from '../motion';
 import { subscribeDialog } from '../platform/dialog';
 
 /** Renders Dialog.alert() requests as a themed popup. Mount once, near the app root. */
@@ -20,7 +21,7 @@ export default function DialogHost({ t, c, rtl }) {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => (cancel ? press(cancel) : close())}>
       <View style={s.backdrop}>
-        <View style={[s.card, { backgroundColor: c.paper, borderColor: c.line }]} accessibilityRole="alert">
+        <Animated.View entering={popIn()} style={[s.card, { backgroundColor: c.paper, borderColor: c.line }]} accessibilityRole="alert">
           <Text style={{ color: c.ink, fontSize: 18, fontWeight: '700', textAlign: rtl ? 'right' : 'left' }}>{current.title}</Text>
           {current.message ? (
             <Text style={{ color: c.muted, fontSize: 14, lineHeight: 21, textAlign: rtl ? 'right' : 'left' }}>{current.message}</Text>
@@ -50,7 +51,7 @@ export default function DialogHost({ t, c, rtl }) {
               );
             })}
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

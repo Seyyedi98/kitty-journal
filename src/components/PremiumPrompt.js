@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Crown } from 'lucide-react-native';
 import { Text } from '../ui';
+import { Animated, popIn } from '../motion';
 
 /** "This needs Premium" popup. `canOpen` is false where the Premium page is not reachable (intro). */
 export default function PremiumPrompt({ feature, onClose, onSee, canOpen = true, t, c, rtl }) {
@@ -10,7 +11,7 @@ export default function PremiumPrompt({ feature, onClose, onSee, canOpen = true,
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={s.backdrop}>
-        <View style={[s.card, { backgroundColor: c.paper, borderColor: c.line }]} testID="premium-prompt" accessibilityRole="alert">
+        <Animated.View entering={popIn()} style={[s.card, { backgroundColor: c.paper, borderColor: c.line }]} testID="premium-prompt" accessibilityRole="alert">
           <View style={[s.icon, { backgroundColor: c.accentSoft }]}>
             <Crown size={24} color={c.accent} />
           </View>
@@ -38,7 +39,7 @@ export default function PremiumPrompt({ feature, onClose, onSee, canOpen = true,
               </Pressable>
             ) : null}
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

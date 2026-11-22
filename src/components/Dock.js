@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   interpolateColor,
@@ -16,7 +17,7 @@ import {
   Settings2,
 } from "lucide-react-native";
 import { uiFont } from "../ui";
-import { PressableScale } from "../motion";
+import { PressableScale, isAdvancedMotion } from "../motion";
 
 const TABS = [
   { id: "home", key: "home", label: "Home", Icon: Home },
@@ -44,7 +45,9 @@ const DURATION = 260;
 function AnimatedTab({ tab, active, onPress, colors, compact = false, label, rtl = false }) {
   const progress = useSharedValue(active ? 1 : 0);
   useEffect(() => {
-    progress.value = withTiming(active ? 1 : 0, { duration: DURATION });
+    progress.value = isAdvancedMotion()
+      ? withTiming(active ? 1 : 0, { duration: 340, easing: Easing.out(Easing.cubic) })
+      : withTiming(active ? 1 : 0, { duration: DURATION });
   }, [active, progress]);
   // Plain strings computed here: functions defined outside a worklet cannot be called on the UI thread.
   const pillOn = activeColor(colors);

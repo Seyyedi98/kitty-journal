@@ -22,7 +22,7 @@ const CAT = require('../../assets/images/home-cat.png'); // 560 x 337
 function Tile({ value, label, c }) {
   return (
     <View style={[s.tile, { backgroundColor: c.accentSoft }]}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: c.sageDark, fontSize: 20, fontWeight: '800' }}>{value}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: c.sageDark, fontSize: 20, fontWeight: '800', textAlign: 'center', alignSelf: 'stretch' }}>{value}</Text>
       <Text numberOfLines={2} style={{ color: c.muted, fontSize: 10, textAlign: 'center', lineHeight: 13 }}>{label}</Text>
     </View>
   );
@@ -47,14 +47,14 @@ function WrappedCard({ t, c, rtl, language, calendar, stats, title, nf }) {
   return (
     <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }]}>
       <View style={[s.hero, { backgroundColor: c.accent }]}>
-        <Text style={{ color: ink, opacity: 0.85, fontSize: 11, fontWeight: '700', letterSpacing: 2 }}>KITTY JOURNAL</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: ink, fontSize: 30, fontWeight: '800', marginTop: 2 }}>{title}</Text>
+        <Text style={{ color: ink, opacity: 0.85, fontSize: 11, fontWeight: '700', letterSpacing: 2, textAlign: 'center', alignSelf: 'stretch' }}>KITTY JOURNAL</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: ink, fontSize: 30, fontWeight: '800', marginTop: 2, textAlign: 'center', alignSelf: 'stretch', paddingHorizontal: 16 }}>{title}</Text>
         <Image source={CAT} style={s.cat} resizeMode="contain" />
       </View>
 
       <View style={s.bigWrap}>
-        <Text style={{ color: c.accent, fontSize: 60, fontWeight: '800', lineHeight: 66 }}>{nf.format(stats.entries)}</Text>
-        <Text style={{ color: c.muted, fontSize: 14, marginTop: -2 }}>{t.entries}</Text>
+        <Text style={{ color: c.accent, fontSize: 60, fontWeight: '800', lineHeight: 66, textAlign: 'center' }}>{nf.format(stats.entries)}</Text>
+        <Text style={{ color: c.muted, fontSize: 14, marginTop: -2, textAlign: 'center' }}>{t.entries}</Text>
       </View>
 
       <View style={[s.tiles, rtl && s.rowReverse]}>

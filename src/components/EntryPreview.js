@@ -18,6 +18,7 @@ import {
   Share2,
 } from "lucide-react-native";
 import { ScrollView, Text } from "../ui";
+import { Animated, rise } from "../motion";
 import { MOODS } from "../theme";
 import { formatDateKey } from "../calendar";
 import { fmt } from "../i18n";
@@ -380,7 +381,7 @@ export default function EntryPreview({
               </View>
             ) : null}
 
-            <View style={{ padding: 20, gap: 14 }}>
+            <Animated.View entering={rise(120)} style={{ padding: 20, gap: 14 }}>
               <View style={{ gap: 6 }}>
                 <Text
                   style={{
@@ -445,7 +446,7 @@ export default function EntryPreview({
               ) : null}
 
               <Body html={html} c={c} rtl={rtl} />
-            </View>
+            </Animated.View>
           </View>
         </ScrollView>
       </View>

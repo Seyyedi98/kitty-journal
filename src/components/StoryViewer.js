@@ -11,17 +11,20 @@ import { formatDateKey } from '../calendar';
 import { fmt } from '../i18n';
 import { numberFormatter } from '../utils/format';
 
+const SWIPE_PX = 40; // a finger that moved further than this is a swipe, not a tap
 const TICK = 50;
 const DEFAULT_MS = 5500;
 const slideMs = () => (typeof globalThis !== 'undefined' && globalThis.__STORY_MS) || DEFAULT_MS;
 
-/** One slide per photo; an entry without photos is a single text slide. */
+export const MAX_SLIDES = 6;
+
+/** One slide per entry (its first photo; an entry without photos is a text slide), at most MAX_SLIDES slides in all. */
 export function buildSlides(items, photosById) {
   const out = [];
   for (const entry of items) {
+    if (out.length >= MAX_SLIDES) break;
     const photos = photosById[entry.id] || [];
-    if (!photos.length) out.push({ entry, uri: null, first: true });
-    else photos.forEach((p, i) => out.push({ entry, uri: attachmentUri(fs, p.file_name), first: i === 0 }));
+    out.push({ entry, uri: photos.length ? attachmentUri(fs, photos[0].file_name) : null, first: true });
   }
   return out;
 }
@@ -35,6 +38,7 @@ export default function StoryViewer({ group, db, onClose, onOpenEntry, t, c, rtl
   const [paused, setPaused] = useState(false);
   const [broken, setBroken] = useState({});
   const idxRef = useRef(0);
+  const touch = useRef({ x: 0, last: 0, done: false }); // one finger gesture: where it began, where it is, and whether it was already acted on
   idxRef.current = idx;
   const visible = !!group;
   const num = numberFormatter(language);
@@ -98,27 +102,47 @@ export default function StoryViewer({ group, db, onClose, onOpenEntry, t, c, rtl
         {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [photo]: true }))} /> : null}
         {photo ? <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.28)' }]} /> : null}
 
-        {/* tap zones: left = back, right = next (swapped in RTL); hold = pause */}
-        <View style={[StyleSheet.absoluteFill, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-          {[prev, next].map((fn, i) => (
-            <Pressable
-              key={i}
-              style={{ flex: i === 0 ? 1 : 2 }}
-              onPress={fn}
-              onPressIn={() => setPaused(true)}
-              onPressOut={() => setPaused(false)}
-              onLongPress={() => {}}
-              accessibilityRole="button"
-              accessibilityLabel={i === 0 ? t.storyPrev : t.storyNext}
-              testID={i === 0 ? 'story-prev' : 'story-next'}
-            />
-          ))}
-        </View>
+        {/* One touch area. A tap: the side touched decides (physical left/right, so the layout direction cannot flip it).
+            LTR: left third = back, the rest = next. RTL: right third = back, the rest = next.
+            A swipe: LTR finger right-to-left = next, left-to-right = back. RTL is mirrored: left-to-right = next, right-to-left = back. Hold = pause. */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onTouchStart={(e) => {
+            const x = e.nativeEvent.pageX;
+            touch.current = { x, last: x, done: false };
+          }}
+          onTouchMove={(e) => { touch.current.last = e.nativeEvent.pageX; }}
+          onTouchEnd={(e) => {
+            const g = touch.current;
+            const dx = e.nativeEvent.pageX - g.x;
+            if (!g.done && Math.abs(dx) > SWIPE_PX) {
+              g.done = true;
+              const forward = rtl ? dx > 0 : dx < 0;
+              (forward ? next : prev)();
+            }
+          }}
+          onPress={(e) => {
+            const g = touch.current;
+            if (g.done || Math.abs(g.last - g.x) > SWIPE_PX) return; // it was a swipe, handled above
+            g.done = true;
+            const x = e.nativeEvent.locationX;
+            const backSide = rtl ? x > (width * 2) / 3 : x < width / 3;
+            (backSide ? prev : next)();
+          }}
+          onPressIn={() => setPaused(true)}
+          onPressOut={() => setPaused(false)}
+          onLongPress={() => {}}
+          accessibilityRole="button"
+          accessibilityLabel={t.storyNext}
+          accessibilityActions={[{ name: 'decrement', label: t.storyPrev }, { name: 'increment', label: t.storyNext }]}
+          onAccessibilityAction={(a) => (a.nativeEvent.actionName === 'decrement' ? prev() : next())}
+          testID="story-tap"
+        />
 
         <View pointerEvents="box-none" style={[s.top, { paddingTop: Math.max(insets.top, 10) + 4 }]}>
-          <View style={s.bars}>
+          <View style={[s.bars, rtl && { flexDirection: 'row-reverse' }]}>
             {Array.from({ length: total }).map((_, i) => (
-              <View key={i} style={s.track}>
+              <View key={i} style={[s.track, rtl && { flexDirection: 'row-reverse' }]}>
                 <View style={[s.fill, { width: `${(i < idx ? 1 : i === idx ? progress : 0) * 100}%` }]} testID={i === idx ? 'story-progress' : undefined} />
               </View>
             ))}

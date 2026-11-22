@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Check, Pencil, Trash2, X } from 'lucide-react-native';
 import { ScrollView, Text, TextInput } from '../ui';
+import { Animated, rise, advancedLayout, stagger } from '../motion';
 import { Button, Card } from './common';
 import { Dialog } from '../platform/dialog';
 import { createNotebook, deleteNotebook, updateNotebook } from '../db/repository';
@@ -118,7 +119,7 @@ export default function NotebooksModal({ visible, onClose, db, notebooks, defaul
               </View>
             </View>
             {notebooks.map((n, i) => (
-                <View key={n.id} style={[s.item, { borderBottomColor: c.line, borderBottomWidth: i === notebooks.length - 1 ? 0 : StyleSheet.hairlineWidth }, rtl && s.rowReverse]}>
+                <Animated.View key={n.id} entering={rise(stagger(i, 50, 8))} layout={advancedLayout()} style={[s.item, { borderBottomColor: c.line, borderBottomWidth: i === notebooks.length - 1 ? 0 : StyleSheet.hairlineWidth }, rtl && s.rowReverse]}>
                   <View style={[s.dot, { backgroundColor: colorHex(n.color) }]} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: c.ink, fontSize: 14, fontWeight: '600', textAlign: align }}>{n.name}</Text>
@@ -130,7 +131,7 @@ export default function NotebooksModal({ visible, onClose, db, notebooks, defaul
                   <Pressable onPress={() => remove(n)} hitSlop={8} style={s.icon} accessibilityRole="button" accessibilityLabel={`${t.notebookDelete}: ${n.name}`}>
                     <Trash2 size={17} color={c.sageDark} />
                   </Pressable>
-                </View>
+                </Animated.View>
               ))}
           </Card>
 

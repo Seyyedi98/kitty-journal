@@ -6,6 +6,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { Animated, adv, fadeIn } from "../motion";
 import {
   Crown,
   Image as ImageIcon,
@@ -28,7 +29,6 @@ const TINTS = [
 ];
 
 const cat = (i) => ({ uri: TEASER_CATS[i % TEASER_CATS.length] });
-const WALL = [3, 4, 5, 6, 7, 9, 10, 12, 13, 15, 16, 17];
 
 /** Photo wall made of little cat "photos", sized like the real Memories grid so nothing is left over. */
 function WallPreview() {
@@ -52,9 +52,9 @@ function WallPreview() {
           ]}
         >
           <Image
-            source={cat(WALL[i % WALL.length])}
-            style={{ width: size * 0.84, height: size * 0.84 }}
-            resizeMode="contain"
+            source={cat(i)}
+            style={{ width: size, height: size }}
+            resizeMode="cover"
           />
         </View>
       ))}
@@ -62,158 +62,13 @@ function WallPreview() {
   );
 }
 
-const BLOCKS = [
-  [6, 8, 18, 14],
-  [28, 6, 14, 18],
-  [50, 10, 16, 12],
-  [74, 6, 20, 16],
-  [8, 34, 14, 16],
-  [30, 38, 12, 12],
-  [66, 34, 18, 14],
-  [8, 64, 20, 14],
-  [34, 70, 16, 18],
-  [58, 66, 14, 16],
-  [78, 62, 16, 20],
-  [52, 40, 10, 10],
-];
+const MAP_IMAGE = require("../../assets/images/teaser-map.jpg");
 
-/** A busier stylised map: streets, blocks, parks, a river, and cat pins. */
-function MapPreview({ c }) {
-  const pins = [
-    { l: "14%", t: "20%", n: 4 },
-    { l: "56%", t: "12%", n: 5 },
-    { l: "36%", t: "46%", n: 13 },
-    { l: "72%", t: "52%", n: 16 },
-    { l: "20%", t: "68%", n: 12 },
-  ];
-  const road = {
-    position: "absolute",
-    backgroundColor: "rgba(255,255,255,0.75)",
-  };
+/** A painted map with cat pins (a picture, so it looks the same everywhere). */
+function MapPreview() {
   return (
-    <View style={[s.map, { backgroundColor: c.line }]}>
-      {BLOCKS.map(([l, t, w, h], i) => (
-        <View
-          key={i}
-          style={{
-            position: "absolute",
-            left: `${l}%`,
-            top: `${t}%`,
-            width: `${w}%`,
-            height: `${h}%`,
-            borderRadius: 4,
-            backgroundColor: "rgba(255,255,255,0.32)",
-          }}
-        />
-      ))}
-      <View
-        style={{
-          position: "absolute",
-          left: "60%",
-          top: "70%",
-          width: "34%",
-          height: "24%",
-          borderRadius: 18,
-          backgroundColor: "rgba(120,175,120,0.38)",
-        }}
-      />
-      <View
-        style={{
-          position: "absolute",
-          left: "-4%",
-          top: "-6%",
-          width: "26%",
-          height: "26%",
-          borderRadius: 40,
-          backgroundColor: "rgba(120,175,120,0.34)",
-        }}
-      />
-      <View
-        style={{
-          position: "absolute",
-          left: "38%",
-          top: "24%",
-          width: "16%",
-          height: "12%",
-          borderRadius: 14,
-          backgroundColor: "rgba(120,175,120,0.30)",
-        }}
-      />
-      <View
-        style={{
-          position: "absolute",
-          left: "-10%",
-          top: "55%",
-          width: "125%",
-          height: 18,
-          borderRadius: 9,
-          backgroundColor: "rgba(110,165,215,0.45)",
-          transform: [{ rotate: "-18deg" }],
-        }}
-      />
-      {[16, 30, 50, 66, 84].map((y) => (
-        <View
-          key={`h${y}`}
-          style={[
-            road,
-            { left: 0, right: 0, top: `${y}%`, height: y === 50 ? 7 : 4 },
-          ]}
-        />
-      ))}
-      {[10, 26, 44, 62, 80].map((x) => (
-        <View
-          key={`v${x}`}
-          style={[
-            road,
-            { top: 0, bottom: 0, left: `${x}%`, width: x === 44 ? 7 : 4 },
-          ]}
-        />
-      ))}
-      <View
-        style={[
-          road,
-          {
-            left: "-10%",
-            top: "42%",
-            width: "125%",
-            height: 6,
-            transform: [{ rotate: "24deg" }],
-            backgroundColor: "rgba(255,255,255,0.9)",
-          },
-        ]}
-      />
-      <View
-        style={[
-          road,
-          {
-            left: "-15%",
-            top: "28%",
-            width: "130%",
-            height: 3,
-            transform: [{ rotate: "-30deg" }],
-          },
-        ]}
-      />
-      {pins.map((p, i) => (
-        <View
-          key={i}
-          style={[
-            s.pin,
-            {
-              left: p.l,
-              top: p.t,
-              backgroundColor: c.card,
-              borderColor: c.accent,
-            },
-          ]}
-        >
-          <Image
-            source={cat(p.n)}
-            style={{ width: 34, height: 34 }}
-            resizeMode="contain"
-          />
-        </View>
-      ))}
+    <View style={s.map}>
+      <Image source={MAP_IMAGE} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
     </View>
   );
 }
@@ -313,13 +168,15 @@ export default function MemoriesTeaser({ t, c, rtl }) {
 
       <View testID="premium-locked" style={{ gap: 16 }}>
         <View style={{ position: "relative" }}>
-          {tab === "photos" ? (
-            <WallPreview />
-          ) : tab === "map" ? (
-            <MapPreview c={c} />
-          ) : (
-            <WrappedPreview c={c} rtl={rtl} />
-          )}
+          <Animated.View key={tab} entering={adv(fadeIn(0, 260))}>
+            {tab === "photos" ? (
+              <WallPreview />
+            ) : tab === "map" ? (
+              <MapPreview />
+            ) : (
+              <WrappedPreview c={c} rtl={rtl} />
+            )}
+          </Animated.View>
           <View
             style={[
               s.badge,
@@ -399,10 +256,12 @@ const s = StyleSheet.create({
     gap: 7,
   },
   wall: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  tile: { borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  tile: { borderRadius: 14, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   map: {
     position: "relative",
-    height: 260,
+    width: "100%",
+    aspectRatio: 1,
+    maxHeight: 460,
     borderRadius: 20,
     overflow: "hidden",
   },

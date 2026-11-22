@@ -1,7 +1,7 @@
 import { getCalendarParts } from '../calendar';
 import { onThisDay } from './onThisDay';
 
-export const STORY_MAX = 8;
+export const STORY_MAX = 6; // at most this many stories (slides) in one group
 
 /** How much an entry deserves a place in a story: favourites, pinned, photos, strong moods, longer writing. */
 export function importance(e) {

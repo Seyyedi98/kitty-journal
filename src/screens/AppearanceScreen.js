@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { ScrollView, Text } from '../ui';
 import { Card, Note, Segmented, SubHeader } from '../components/common';
 import ThemePicker from '../components/ThemePicker';
@@ -13,7 +13,7 @@ const SAMPLE_FA = 'این یک نمونهٔ نوشتهٔ فارسی است ۱۲�
 const SAMPLE_EN = 'The quick brown fox · Günaydın 0123456789';
 
 /** Light / dark mode and the colour theme, on a page of their own so Settings stays short. */
-export default function AppearanceScreen({ t, c, rtl, appearance, setAppearance, theme, setTheme, dark, language = 'en', faFont = 'vazirmatn', setFaFont = () => {}, latinFont = 'dmsans', setLatinFont = () => {}, onBack }) {
+export default function AppearanceScreen({ t, c, rtl, appearance, setAppearance, theme, setTheme, dark, language = 'en', faFont = 'vazirmatn', setFaFont = () => {}, latinFont = 'dmsans', setLatinFont = () => {}, advancedMotion = false, onAdvancedMotion = () => {}, onBack }) {
   const fa = language === 'fa';
   const list = fa ? PERSIAN_FONTS : LATIN_FONTS;
   const families = fa ? PERSIAN_FONT_FAMILIES : LATIN_FONT_FAMILIES;
@@ -45,6 +45,19 @@ export default function AppearanceScreen({ t, c, rtl, appearance, setAppearance,
             { value: 'system', label: t.system },
           ]}
         />
+      </Card>
+
+      <Card title={t.advMotionTitle} c={c} rtl={rtl}>
+        <View style={[s.switchRow, rtl && { flexDirection: 'row-reverse' }]}>
+          <Text style={{ flex: 1, color: c.ink, fontSize: 13, lineHeight: 20, textAlign: rtl ? 'right' : 'left' }}>{t.advMotionHint}</Text>
+          <Switch
+            value={Boolean(advancedMotion)}
+            onValueChange={onAdvancedMotion}
+            trackColor={{ false: c.line, true: c.accent }}
+            thumbColor="#FFFFFF"
+            accessibilityLabel={t.advMotionTitle}
+          />
+        </View>
       </Card>
 
       <Card title={t.theme} c={c} rtl={rtl}>
@@ -85,6 +98,7 @@ export default function AppearanceScreen({ t, c, rtl, appearance, setAppearance,
 
 const s = StyleSheet.create({
   page: { paddingTop: 25, paddingBottom: 24, gap: 8 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   fontRow: { borderWidth: 1.5, borderRadius: 14, padding: 12, gap: 10, alignItems: 'center' },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5 },

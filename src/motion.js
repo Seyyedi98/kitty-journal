@@ -21,6 +21,13 @@ try {
   /* keep animations on */
 }
 
+// "Advanced animations" (Settings -> Appearance). Off by default. App.js sets it while rendering, like the UI language.
+let advanced = false;
+export const setAdvancedMotion = (v) => { advanced = Boolean(v); };
+export const isAdvancedMotion = () => advanced;
+
+export const isReducedMotion = () => reduced;
+
 const build = (name, ...steps) => {
   if (reduced) return undefined;
   try {
@@ -42,9 +49,46 @@ export const fadeIn = (delay = 0, duration = 260) => build('FadeIn', ['delay', d
 export const zoomIn = (delay = 0, duration = 260) => build('ZoomIn', ['delay', delay], ['duration', duration]);
 export const slideInUp = () => build('SlideInDown', ['duration', 260]);
 export const slideOutDown = () => build('SlideOutDown', ['duration', 200]);
+/** Keeps an animation for Advanced mode only (undefined = no animation). */
+export const adv = (anim) => (advanced ? anim : undefined);
 export const fadeOut = () => build('FadeOut', ['duration', 160]);
-/** Smooth re-layout when list items appear / disappear / move. */
-export const listLayout = () => (reduced ? undefined : R.LinearTransition || R.Layout || undefined);
+/** A calendar month sliding in from the side it lies on (dir 1 = a later month; flips in RTL). */
+export const monthIn = (dir = 1, rtl = false) => build((dir > 0) !== rtl ? 'FadeInRight' : 'FadeInLeft', ['duration', 260]);
+/** Smooth re-layout when list items appear / disappear / move (a plain timed move in advanced mode, no spring). */
+export const listLayout = () => {
+  if (reduced) return undefined;
+  const base = R.LinearTransition || R.Layout;
+  if (!base) return undefined;
+  if (advanced) {
+    try {
+      return base.duration(280);
+    } catch {
+      return base;
+    }
+  }
+  return base;
+};
+
+// ---- Advanced animations only (each returns undefined when they are off, so callers can pass it straight through) ----
+const easeOut = () => (R.Easing && R.Easing.out && R.Easing.cubic ? R.Easing.out(R.Easing.cubic) : undefined);
+const softTiming = (to, duration) => {
+  const e = easeOut();
+  return R.withTiming(to, e ? { duration, easing: e } : { duration });
+};
+const withEase = (name, duration, delay = 0) => {
+  const e = easeOut();
+  return e ? build(name, ['delay', delay], ['duration', duration], ['easing', e]) : build(name, ['delay', delay], ['duration', duration]);
+};
+/** A screen coming in AFTER the old one has faded out: slides a little from the side it is "ahead" (dir 1 = forward, -1 = back; flips in RTL) while fading in. */
+export const screenIn = (dir = 1, rtl = false) => (advanced ? withEase((dir > 0) !== rtl ? 'FadeInRight' : 'FadeInLeft', 340, 170) : undefined);
+/** The screen going away: a quick fade (it overlaps with the new one). */
+export const screenOut = () => (advanced ? build('FadeOut', ['duration', 150]) : undefined);
+/** A popup card rising into place. */
+export const popIn = () => (advanced ? withEase('FadeInDown', 320) : undefined);
+/** Content of a page / sheet rising in, one piece after another. */
+export const rise = (delay = 0) => (advanced ? withEase('FadeInDown', 420, delay) : undefined);
+/** Layout animation for lists, advanced mode only. */
+export const advancedLayout = () => (advanced ? listLayout() : undefined);
 /** Stagger helper: later items wait a little longer, capped so long lists stay snappy. */
 export const stagger = (index, step = 45, max = 8) => Math.min(index, max) * step;
 
@@ -68,11 +112,15 @@ export function PressableScale({ style, onPressIn, onPressOut, scaleTo = 0.965, 
     <AnimatedPressable
       {...props}
       onPressIn={(e) => {
-        if (!reduced) scale.value = R.withSpring(scaleTo, { damping: 18, stiffness: 320 });
+        if (!reduced) {
+          scale.value = softTiming(scaleTo, 110); // plain timing: no spring, no bounce
+        }
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        if (!reduced) scale.value = R.withSpring(1, { damping: 14, stiffness: 260 });
+        if (!reduced) {
+          scale.value = softTiming(1, 170);
+        }
         onPressOut?.(e);
       }}
       style={[innerStyle, animated]}
@@ -100,8 +148,8 @@ export function Pop({ active, children, style }) {
   const scale = R.useSharedValue(1);
   useEffect(() => {
     if (reduced) return;
-    if (active) scale.value = R.withSequence(R.withSpring(1.28, { damping: 8, stiffness: 400 }), R.withSpring(1, { damping: 10, stiffness: 240 }));
-    else scale.value = R.withTiming(1, { duration: 120 });
+    if (active) scale.value = R.withSequence(softTiming(1.1, 130), softTiming(1, 190));
+    else scale.value = softTiming(1, 120);
   }, [active, scale]);
   const animated = R.useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return <Animated.View style={[style, animated]}>{children}</Animated.View>;

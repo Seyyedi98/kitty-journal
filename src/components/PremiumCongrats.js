@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../ui';
+import { Animated, popIn } from '../motion';
 import { Button } from './common';
 import CatImage from './CatImage';
 
@@ -11,12 +12,12 @@ export default function PremiumCongrats({ visible, onClose, t, c, rtl }) {
   return (
     <Modal visible={Boolean(visible)} transparent animationType="fade" onRequestClose={onClose}>
       <View style={s.backdrop}>
-        <View style={[s.card, { backgroundColor: c.paper, borderColor: c.line }]}>
+        <Animated.View entering={popIn()} style={[s.card, { backgroundColor: c.paper, borderColor: c.line }]}>
           <CatImage source={CAT} width={220} />
           <Text style={{ color: c.ink, fontSize: 21, fontWeight: '800', textAlign: 'center' }}>{t.congratsTitle}</Text>
           <Text style={{ color: c.muted, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{t.congratsBody}</Text>
           <Button label={t.congratsOk} onPress={onClose} c={c} rtl={rtl} variant="primary" style={{ alignSelf: 'stretch' }} />
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

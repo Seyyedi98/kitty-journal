@@ -74,11 +74,11 @@ h1.title { margin: 8px 0 14px; font-size: 32px; line-height: 1.25; color: ${v.in
 .body hr { border: 0; border-top: 1px solid ${v.line}; margin: 18px 0; }
 .photos { margin: 0 0 22px; display: flex; flex-wrap: wrap; gap: 10px; }
 .photos .ph { width: 100%; page-break-inside: avoid; }
-.photos img { display: block; object-fit: cover; width: 100%; height: 320px; }
+.photos img { display: block; object-fit: contain; width: 100%; height: auto; max-height: 380px; margin: 0 auto; }
 .photos.many .ph { width: calc(50% - 5px); }
-.photos.many img { height: 190px; }
+.photos.many img { max-height: 210px; }
 .photos.many .ph:last-child:nth-child(odd) { width: 100%; }
-.photos.many .ph:last-child:nth-child(odd) img { height: 260px; }
+.photos.many .ph:last-child:nth-child(odd) img { max-height: 300px; }
 .foot { margin-top: 26px; text-align: center; color: ${v.muted}; font-size: 11px; letter-spacing: .08em; }
 ${{
   classic: `.frame { border: 1px solid ${v.accent}; outline: 1px solid ${v.accent}; outline-offset: 5px; }
@@ -103,8 +103,8 @@ h1.title { color: ${v.accent}; font-style: italic; font-weight: 400; }
 .photos .ph { background: #fff; padding: 8px 8px 10px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.16); transform: rotate(-.6deg); }
 .photos .ph:nth-child(even) { transform: rotate(.7deg); }
 .photos img { border-radius: 3px; }
-.photos.many .ph img { height: 170px; }
-.photos.many .ph:last-child:nth-child(odd) img { height: 240px; }`,
+.photos.many .ph img { max-height: 190px; }
+.photos.many .ph:last-child:nth-child(odd) img { max-height: 280px; }`,
   cozy: `html, body { background-color: ${v.bg}; background-image: radial-gradient(#F2C9AE 1.6px, transparent 1.7px), radial-gradient(#F7D8C3 1.2px, transparent 1.3px); background-size: 22px 22px, 22px 22px; background-position: 0 0, 11px 11px; }
 .frame { border-radius: 30px; border: 2.5px dashed #E9AE8F; outline: 7px solid ${v.paper}; box-shadow: 0 6px 22px rgba(176,84,63,.18); }
 .frame::before { content: ''; position: absolute; top: -17px; left: 50%; width: 120px; height: 30px; margin-left: -60px; transform: rotate(-3deg); border-radius: 3px; opacity: .92; background: repeating-linear-gradient(45deg, #F8C9B6 0 9px, #FDE6D8 9px 18px); box-shadow: 0 1px 3px rgba(0,0,0,.15); }

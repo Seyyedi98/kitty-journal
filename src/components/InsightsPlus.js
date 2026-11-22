@@ -208,7 +208,7 @@ export function PlacesCard({ t, c, rtl, num, places }) {
 function PosterTile({ value, label, c }) {
   return (
     <View style={[s.tile, { backgroundColor: c.accentSoft }]}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: c.sageDark, fontSize: 20, fontWeight: '800' }}>{value}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: c.sageDark, fontSize: 20, fontWeight: '800', textAlign: 'center', alignSelf: 'stretch' }}>{value}</Text>
       <Text numberOfLines={2} style={{ color: c.muted, fontSize: 10, textAlign: 'center', lineHeight: 13 }}>{label}</Text>
     </View>
   );
@@ -250,14 +250,14 @@ export function ShareStatsCard({ t, c, rtl, num, today, rangeLabel, totals, mood
       <View pointerEvents="none" style={s.offscreen}>
         <View ref={shotRef} collapsable={false} style={[s.poster, { backgroundColor: c.paper || c.card, borderColor: c.line }]}>
           <View style={[s.posterHero, { backgroundColor: c.accent }]}>
-            <Text style={{ color: ink, opacity: 0.85, fontSize: 11, fontWeight: '700', letterSpacing: 2 }}>KITTY JOURNAL</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: ink, fontSize: 24, fontWeight: '800', marginTop: 2 }}>{t.ipPosterTitle}</Text>
-            <Text style={{ color: ink, opacity: 0.9, fontSize: 12, marginTop: 2 }}>{rangeLabel}</Text>
+            <Text style={{ color: ink, opacity: 0.85, fontSize: 11, fontWeight: '700', letterSpacing: 2, textAlign: 'center', alignSelf: 'stretch' }}>KITTY JOURNAL</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: ink, fontSize: 24, fontWeight: '800', marginTop: 2, textAlign: 'center', alignSelf: 'stretch', paddingHorizontal: 16 }}>{t.ipPosterTitle}</Text>
+            <Text style={{ color: ink, opacity: 0.9, fontSize: 12, marginTop: 2, textAlign: 'center', alignSelf: 'stretch' }}>{rangeLabel}</Text>
             <CatImage source={POSTER_CAT} width={120} style={{ marginTop: 6 }} />
           </View>
           <View style={{ alignItems: 'center' }}>
-            <Text style={{ color: c.accent, fontSize: 54, fontWeight: '800', lineHeight: 60 }}>{num(totals.entries)}</Text>
-            <Text style={{ color: c.muted, fontSize: 13 }}>{t.entries}</Text>
+            <Text style={{ color: c.accent, fontSize: 54, fontWeight: '800', lineHeight: 60, textAlign: 'center' }}>{num(totals.entries)}</Text>
+            <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center' }}>{t.entries}</Text>
           </View>
           <View style={[s.tiles, rtl && s.rowReverse]}>
             <PosterTile c={c} value={num(totals.writingDays)} label={t.writingDays} />

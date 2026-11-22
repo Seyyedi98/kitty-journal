@@ -1,9 +1,12 @@
 import { Dialog } from '../platform/dialog';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ImageOff, Image as ImageIcon, Map as MapIcon, MapPin, Pencil, Sparkles } from 'lucide-react-native';
 import { ScrollView, Text } from '../ui';
-import { Animated, PressableScale, stagger, zoomIn } from '../motion';
+import { Animated, PressableScale, adv, fadeIn, fadeInDown, stagger, zoomIn, isAdvancedMotion } from '../motion';
+
+// Remembers where the user was when they opened an entry from here, so Back lands on the same photo / place.
+let RESUME = null;
 import EmptyState from '../components/EmptyState';
 import WrappedSection from '../components/WrappedSection';
 import { Button, Card } from '../components/common';
@@ -53,21 +56,54 @@ function Cell({ photo, size, onPress, c, index }) {
 }
 
 /** Memories: a photo grid, a map of places and the Wrapped review, built only from what the user saved. */
-export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refreshKey, onOpenEntry, onChanged, insets, entries = [], dailyMoods = {}, today, runExternal = (fn) => fn() }) {
+export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refreshKey, onOpenEntry, previewOpen = false, onChanged, insets, entries = [], dailyMoods = {}, today, runExternal = (fn) => fn() }) {
   const { width } = useWindowDimensions();
   const { premium, openPremium } = usePremium();
   const dayMoods = useMemo(() => mergeDayMoods(entries, dailyMoods), [entries, dailyMoods]);
-  const [tab, setTab] = useState('photos');
+  const pending = useRef(RESUME && Date.now() - RESUME.at < 900000 ? RESUME : null);
+  const [tab, setTab] = useState(pending.current ? pending.current.tab : 'photos');
+  const [group, setGroup] = useState(pending.current ? pending.current.group : 'all'); // all | year | month
   const [photos, setPhotos] = useState(null);
   const [places, setPlaces] = useState(null);
   const [viewer, setViewer] = useState(null);
-  const [selectedKey, setSelectedKey] = useState(null);
+  const [selectedKey, setSelectedKey] = useState(pending.current ? pending.current.selectedKey : null);
   const [mapImages, setMapImages] = useState({});
   const [mapOffline, setMapOffline] = useState(false);
   const [naming, setNaming] = useState(null); // { ids, name, subtitle }
   const [reload, setReload] = useState(0);
   const [notice, setNotice] = useState('');
   const num = useMemo(() => numberFormatter(language), [language]);
+
+  // Open an entry and remember the spot (tab, filter, place, photo) to come back to.
+  const previewOpenRef = useRef(previewOpen);
+  previewOpenRef.current = previewOpen;
+  const openFrom = (entryId, viewerIndex) => {
+    const snap = { tab, group, selectedKey, viewer: viewerIndex, at: Date.now() };
+    RESUME = snap;
+    pending.current = snap;
+    setViewer(null);
+    onOpenEntry(entryId);
+    // The entry may refuse to open (a locked capsule): then put the photo back.
+    setTimeout(() => {
+      if (!previewOpenRef.current && pending.current === snap) {
+        pending.current = null;
+        RESUME = null;
+        if (snap.viewer != null && snap.viewer >= 0) setViewer(snap.viewer);
+      }
+    }, 700);
+  };
+  // Back from the entry: reopen the photo that was showing.
+  useEffect(() => {
+    const snap = pending.current;
+    if (previewOpen || !snap) return undefined;
+    if (!photos) return undefined; // wait for the photos to load
+    const timer = setTimeout(() => {
+      pending.current = null;
+      RESUME = null;
+      if (snap.viewer != null && snap.viewer >= 0 && snap.viewer < ordered.length) setViewer(snap.viewer);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [previewOpen, photos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let cancelled = false;
@@ -182,14 +218,46 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
     ['wrapped', t.memoriesWrapped, Sparkles],
   ];
 
-  const rows = useMemo(() => {
-    const out = [];
+  // Photos in display order: as stored for "All", newest day first when grouped (so each group is one block).
+  const ordered = useMemo(() => {
     const list = photos || [];
-    for (let i = 0; i < list.length; i += cols) out.push(list.slice(i, i + cols));
+    if (group === 'all') return list;
+    return list.slice().sort((x, y) => (x.journal_date < y.journal_date ? 1 : x.journal_date > y.journal_date ? -1 : 0));
+  }, [photos, group]);
+
+  // Rows for the list: photo rows, plus a heading before each year / month. `start` is the index of the row's first photo.
+  const items = useMemo(() => {
+    const out = [];
+    const labelCache = new Map();
+    const labelOf = (key) => {
+      let v = labelCache.get(key);
+      if (v === undefined) {
+        try {
+          v = formatDateKey(key, language, calendar, group === 'year' ? { year: 'numeric' } : { year: 'numeric', month: 'long' });
+        } catch {
+          v = String(key).slice(0, group === 'year' ? 4 : 7);
+        }
+        labelCache.set(key, v);
+      }
+      return v;
+    };
+    if (group === 'all') {
+      for (let i = 0; i < ordered.length; i += cols) out.push({ type: 'row', photos: ordered.slice(i, i + cols), start: i, key: `r${ordered[i].id}` });
+      return out;
+    }
+    let i = 0;
+    while (i < ordered.length) {
+      const label = labelOf(ordered[i].journal_date);
+      let j = i;
+      while (j < ordered.length && labelOf(ordered[j].journal_date) === label) j += 1;
+      out.push({ type: 'head', label, count: j - i, first: i === 0, key: `h${i}` });
+      for (let k = i; k < j; k += cols) out.push({ type: 'row', photos: ordered.slice(k, Math.min(k + cols, j)), start: k, key: `r${ordered[k].id}` });
+      i = j;
+    }
     return out;
-  }, [photos, cols]);
+  }, [ordered, cols, group, language, calendar]); // eslint-disable-line react-hooks/exhaustive-deps
   const viewerPhotos = useMemo(
-    () => (photos || []).map((p) => ({
+    () => ordered.map((p) => ({
       id: p.id,
       uri: attachmentUri(fs, p.file_name),
       thumbUri: p.thumb_name ? attachmentUri(fs, p.thumb_name) : undefined,
@@ -197,16 +265,23 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
       subtitle: dateText(p.journal_date),
       entryId: p.entry_id,
     })),
-    [photos, language, calendar], // eslint-disable-line react-hooks/exhaustive-deps
+    [ordered, language, calendar], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const renderPhotoRow = ({ item: row, index: r }) => (
-    <View style={[s.photoRow, { gap: GAP }, rtl && s.rowReverse]}>
-      {row.map((p, j) => (
-        <Cell key={p.id} photo={p} size={size} c={c} index={r * cols + j} onPress={() => setViewer(r * cols + j)} />
-      ))}
-    </View>
-  );
+  const renderPhotoRow = ({ item }) =>
+    item.type === 'head' ? (
+      <Animated.View entering={adv(fadeInDown(0, 320))} style={[s.groupHead, !item.first && { marginTop: 22 }, rtl && s.rowReverse]}>
+        <Text style={{ color: c.ink, fontSize: 17, fontWeight: '700' }}>{item.label}</Text>
+        <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
+        <Text style={{ color: c.muted, fontSize: 11 }}>{fmt(t.photoCount, { n: num(item.count) })}</Text>
+      </Animated.View>
+    ) : (
+      <View style={[s.photoRow, { gap: GAP }, rtl && s.rowReverse]}>
+        {item.photos.map((p, j) => (
+          <Cell key={p.id} photo={p} size={size} c={c} index={item.start + j} onPress={() => setViewer(item.start + j)} />
+        ))}
+      </View>
+    );
   // Only the rows on screen are drawn (a list of rows / place cards), so thousands of photos open fast and use little memory.
   const header = (
     <View style={{ gap: 14 }}>
@@ -230,15 +305,38 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
         })}
       </View>
 
+      <Animated.View key={tab} entering={adv(fadeIn(0, 260))}>
       {tab === 'photos' ? (
         photos === null ? (
           <Text style={{ color: c.muted, fontSize: 12 }}>{t.loading}</Text>
         ) : photos.length === 0 ? (
           <EmptyState c={c} title={t.noPhotos} hint={t.noPhotosHint} icon={ImageIcon} />
         ) : (
-          <Text style={{ color: c.muted, fontSize: 11, textAlign: rtl ? 'right' : 'left' }}>
-            {fmt(t.photoCount, { n: num(photos.length) })}
-          </Text>
+          <View style={{ gap: 10 }}>
+            <View
+              accessibilityRole="tablist"
+              accessibilityLabel={t.memFilterLabel}
+              style={[s.filter, { backgroundColor: c.card, borderColor: c.line }, rtl && s.rowReverse]}
+            >
+              {[['all', t.memFilterAll], ['year', t.memFilterYear], ['month', t.memFilterMonth]].map(([key, label]) => {
+                const on = group === key;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => setGroup(key)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    style={[s.filterChip, on && { backgroundColor: c.sage }]}
+                  >
+                    <Text style={{ color: on ? c.sageDark : c.muted, fontWeight: on ? '700' : '500', fontSize: 12 }}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={{ color: c.muted, fontSize: 11, textAlign: rtl ? 'right' : 'left' }}>
+              {fmt(t.photoCount, { n: num(photos.length) })}
+            </Text>
+          </View>
         )
       ) : tab === 'map' ? (
         places === null ? (
@@ -262,7 +360,7 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
               <Text style={{ color: c.muted, fontSize: 10, textAlign: rtl ? 'right' : 'left' }}>{fmt(t.mapNoCoords, { n: num(withoutCoords) })}</Text>
             ) : null}
             {selected ? (
-              <View style={[s.placeCard, { backgroundColor: c.card, borderColor: c.line }]}>
+              <Animated.View key={selected.key} entering={adv(fadeInDown(0, 260))} style={[s.placeCard, { backgroundColor: c.card, borderColor: c.line }]}>
                 <View style={[s.placeTop, rtl && s.rowReverse]}>
                   <View style={[s.pin, { backgroundColor: c.sage }]}>
                     <MapPin size={16} color={c.sageDark} />
@@ -287,7 +385,7 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
                   return (
                     <Pressable
                       key={e.entry_id}
-                      onPress={() => onOpenEntry(e.entry_id)}
+                      onPress={() => openFrom(e.entry_id, null)}
                       accessibilityRole="button"
                       style={[s.entryRow, { borderColor: c.line }, rtl && s.rowReverse]}
                     >
@@ -319,9 +417,11 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
                     </Text>
                   </Pressable>
                 ) : null}
-              </View>
+              </Animated.View>
             ) : (
-              <Text style={{ color: c.muted, fontSize: 11, textAlign: rtl ? 'right' : 'left' }}>{t.mapHint}</Text>
+              <Animated.View entering={adv(fadeIn(0, 220))}>
+                <Text style={{ color: c.muted, fontSize: 11, textAlign: rtl ? 'right' : 'left' }}>{t.mapHint}</Text>
+              </Animated.View>
             )}
           </>
         )
@@ -333,17 +433,18 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
           <Button label={t.premiumSee} onPress={openPremium} c={c} rtl={rtl} variant="primary" />
         </Card>
       )}
+      </Animated.View>
     </View>
   );
 
   return (
     <>
       <FlatList
-        key={tab}
+        key={isAdvancedMotion() ? `${tab}-${group}` : tab}
         renderScrollComponent={(scrollProps) => <ScrollView {...scrollProps} />}
         contentContainerStyle={s.page}
-        data={tab === 'photos' ? rows : []}
-        keyExtractor={(item, i) => `r${item[0] ? item[0].id : i}`}
+        data={tab === 'photos' ? items : []}
+        keyExtractor={(item) => item.key}
         renderItem={renderPhotoRow}
         ItemSeparatorComponent={Gap4}
         ListHeaderComponent={header}
@@ -351,7 +452,7 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
         <Text accessibilityLiveRegion="polite" style={{ color: c.sageDark, fontSize: 11, textAlign: rtl ? 'right' : 'left' }}>{notice}</Text>
 
         ) : null}
-        extraData={[c, language, calendar, rtl, size, t, tab]}
+        extraData={[c, language, calendar, rtl, size, t, tab, group]}
         initialNumToRender={8}
         maxToRenderPerBatch={6}
         windowSize={7}
@@ -372,8 +473,7 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
         index={viewer ?? 0}
         onClose={() => setViewer(null)}
         onOpenEntry={(p) => {
-          setViewer(null);
-          onOpenEntry(p.entryId);
+          openFrom(p.entryId, viewerPhotos.findIndex((x) => x.id === p.id));
         }}
         t={t}
         insets={insets}
@@ -393,6 +493,9 @@ const s = StyleSheet.create({
   tabs: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 13, padding: 5 },
   tab: { flex: 1, minHeight: 40, borderRadius: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   photoRow: { flexDirection: 'row' },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 6 },
+  filter: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 12, padding: 4 },
+  filterChip: { flex: 1, minHeight: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   placeCard: { borderWidth: 1, borderRadius: 14, padding: 13, gap: 12 },
   placeTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   pin: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },

@@ -2,6 +2,7 @@ import { Dialog } from '../platform/dialog';
 import MoodFace from './MoodFace';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -145,6 +146,30 @@ export default function EditorModal({
   const [viewerIndex, setViewerIndex] = useState(null);
 
   const richRef = useRef(null);
+
+  // Android (edge-to-edge): the system no longer lifts the window above the keyboard, so the formatting bar stayed hidden under it.
+  // We measure how far the keyboard covers the bottom of this screen and pad by exactly that (0 if the window was already resized).
+  const rootRef = useRef(null);
+  const kbTop = useRef(null); // screen Y of the keyboard's top edge, null while closed
+  const [kbPad, setKbPad] = useState(0);
+  const recalcKb = useCallback(() => {
+    const r = rootRef.current;
+    if (kbTop.current == null || !r || !r.measureInWindow) { setKbPad(0); return; }
+    r.measureInWindow((_x, y, _w, h) => {
+      if (kbTop.current == null) return;
+      const overlap = Math.round(y + h - kbTop.current);
+      setKbPad(overlap > 2 ? overlap : 0);
+    });
+  }, []);
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !visible) return undefined;
+    const show = Keyboard.addListener('keyboardDidShow', (e) => {
+      kbTop.current = e.endCoordinates ? e.endCoordinates.screenY : null;
+      setTimeout(recalcKb, 60);
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => { kbTop.current = null; setKbPad(0); });
+    return () => { show.remove(); hide.remove(); kbTop.current = null; setKbPad(0); };
+  }, [visible, recalcKb]);
   const scrollRef = useRef(null);
   const scrollY = useRef(0);
   const scrollMax = useRef(Infinity);
@@ -583,9 +608,9 @@ export default function EditorModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={closeEditor}>
-      <View style={[s.root, { backgroundColor: c.paper, paddingTop: insets.top }]}>
+      <View ref={rootRef} collapsable={false} onLayout={() => { if (kbTop.current != null) setTimeout(recalcKb, 30); }} style={[s.root, { backgroundColor: c.paper, paddingTop: insets.top }]}>
         <ExpoStatusBar style={dark ? 'light' : 'dark'} backgroundColor={c.paper} />
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1, paddingBottom: kbPad }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={[s.header, { borderBottomColor: c.line }, rtl && s.rowReverse]}>
             <PressableScale
               onPress={closeEditor}
@@ -864,7 +889,7 @@ export default function EditorModal({
               </Pressable>
             ) : null}
           </ScrollView>
-          <RichToolbar t={t} c={c} state={fmtState} onCommand={(cmd, arg) => richRef.current?.exec(cmd, arg)} bottomInset={Math.max(insets.bottom, 4)} />
+          <RichToolbar t={t} c={c} state={fmtState} onCommand={(cmd, arg) => richRef.current?.exec(cmd, arg)} bottomInset={kbPad > 0 ? 4 : Math.max(insets.bottom, 4)} />
         </KeyboardAvoidingView>
       </View>
       <PhotoViewer

@@ -45,6 +45,10 @@ import {
   PressableScale,
   fadeIn,
   fadeInDown,
+  fadeOut,
+  monthIn,
+  adv,
+  setAdvancedMotion as applyAdvancedMotion,
   listLayout,
   slideInUp,
   slideOutDown,
@@ -57,6 +61,8 @@ import {
   Search,
   Star,
   Pin,
+  ArrowLeft,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Sparkles,
@@ -69,6 +75,7 @@ import {
 } from "lucide-react-native";
 import { translations } from "./src/i18n";
 import { capsuleText } from "./src/i18n/capsule";
+import { motionText } from "./src/i18n/motionText";
 import { maskLockedList, nextUnlockDelay } from "./src/utils/capsule";
 import { fmt } from "./src/i18n";
 import {
@@ -84,6 +91,7 @@ import {
   shiftCalendarMonth,
 } from "./src/calendar";
 import Dock from "./src/components/Dock";
+import ScreenTransition from "./src/components/ScreenTransition";
 import EditorModal from "./src/components/EditorModal";
 import EntryPreview from "./src/components/EntryPreview";
 import NotebookBar from "./src/components/NotebookBar";
@@ -247,6 +255,8 @@ function AppShell() {
   const remote = useRemoteConfig(db, language); // announcements (and later flags / minimum version) from the server
   const [calendarType, setCalendarType] = useState("default");
   const [appearance, setAppearance] = useState("system");
+  const [advancedMotion, setAdvancedMotionState] = useState(false); // Settings -> Appearance; off by default
+  applyAdvancedMotion(advancedMotion);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [notebooks, setNotebooks] = useState([]);
@@ -281,7 +291,7 @@ function AppShell() {
 
   setUiLanguage(language);
   const t = useMemo(
-    () => ({ ...(translations[language] || translations.en), ...(capsuleText[language] || capsuleText.en) }),
+    () => ({ ...(translations[language] || translations.en), ...(capsuleText[language] || capsuleText.en), ...(motionText[language] || motionText.en) }),
     [language],
   );
   const rtl = language === "fa";
@@ -362,6 +372,7 @@ function AppShell() {
         setLanguage(lang);
         setCalendarType(cal);
         setAppearance(look);
+        setAdvancedMotionState(saved.advancedMotion === true);
         if (THEME_KEYS.includes(saved.theme)) setTheme(saved.theme);
         if (PERSIAN_FONT_KEYS.includes(saved.faFont)) setFaFont(saved.faFont);
         setCapsuleSeen(Array.isArray(saved.capsuleSeen) ? saved.capsuleSeen : []);
@@ -615,6 +626,10 @@ function AppShell() {
     setLatinFont(value);
     persistSetting("latinFont", value);
   };
+  const changeAdvancedMotion = (value) => {
+    setAdvancedMotionState(Boolean(value));
+    persistSetting("advancedMotion", Boolean(value));
+  };
   const changeAppearance = (value) => {
     setAppearance(value);
     persistSetting("appearance", value);
@@ -631,6 +646,11 @@ function AppShell() {
   const toggleSettings = () => {
     setSubScreen(null);
     setSettingsOpen((v) => !v);
+  };
+  // The top-bar button while Settings is open: one step back (sub-screen -> Settings -> the page we came from).
+  const goBackFromSettings = () => {
+    if (subScreen) setSubScreen(null);
+    else setSettingsOpen(false);
   };
   // Open an entry by id (from Memories). The list is already in memory.
   const openEntryById = (id) => {
@@ -715,6 +735,15 @@ function AppShell() {
   }, [calendarMonth, effectiveCalendar, language]);
 
   const pagePadding = isTablet ? 30 : 19;
+  // Which screen is showing, and whether we moved "forward" or "back" to get here (for the page transition).
+  const screenKey = subScreen || (settingsOpen ? "settings" : tab);
+  const SCREEN_ORDER = { home: 0, calendar: 1, memories: 2, insights: 3, settings: 10 };
+  const screenOrder = SCREEN_ORDER[screenKey] ?? 11;
+  const navRef = useRef({ key: screenKey, order: screenOrder, dir: 1 });
+  if (navRef.current.key !== screenKey) {
+    navRef.current = { key: screenKey, order: screenOrder, dir: screenOrder >= navRef.current.order ? 1 : -1 };
+  }
+  const nav = navRef.current;
   const appStyles = [
     styles.mainPanel,
     {
@@ -754,11 +783,16 @@ function AppShell() {
       </Text>
       {!isLandscapeTablet && (
         <Pressable
-          onPress={toggleSettings}
+          onPress={settingsOpen ? goBackFromSettings : toggleSettings}
           style={styles.topIcon}
-          accessibilityLabel={t.settings}
+          accessibilityRole="button"
+          accessibilityLabel={settingsOpen ? t.back : t.settings}
         >
-          <Settings2 size={21} color={c.muted} />
+          {settingsOpen ? (
+            rtl ? <ArrowLeft size={21} color={c.ink} /> : <ArrowRight size={21} color={c.ink} />
+          ) : (
+            <Settings2 size={21} color={c.muted} />
+          )}
         </Pressable>
       )}
     </View>
@@ -883,6 +917,8 @@ function AppShell() {
         setFaFont={changeFaFont}
         latinFont={latinFont}
         setLatinFont={changeLatinFont}
+        advancedMotion={advancedMotion}
+        onAdvancedMotion={changeAdvancedMotion}
         onBack={() => setSubScreen(null)}
       />
     );
@@ -1000,6 +1036,7 @@ function AppShell() {
         dailyMoods={dailyMoods}
         today={today}
         onOpenEntry={openEntryById}
+        previewOpen={previewId != null}
         onChanged={refresh}
         insets={insets}
       />
@@ -1160,17 +1197,28 @@ function AppShell() {
                   },
                 ]}
               >
-                <Animated.View
-                  key={subScreen || (settingsOpen ? "settings" : tab)}
-                  entering={fadeIn(0, 240)}
-                  style={{ flex: 1 }}
-                >
-                  <BottomInsetContext.Provider
-                    value={isLandscapeTablet ? 0 : 96 + insets.bottom}
+                {advancedMotion ? (
+                  // advanced: old page fades out, then the new page is placed, then it animates in
+                  <ScreenTransition screenKey={screenKey} dir={nav.dir} rtl={rtl}>
+                    <BottomInsetContext.Provider
+                      value={isLandscapeTablet ? 0 : 96 + insets.bottom}
+                    >
+                      {content}
+                    </BottomInsetContext.Provider>
+                  </ScreenTransition>
+                ) : (
+                  <Animated.View
+                    key={screenKey}
+                    entering={fadeIn(0, 240)}
+                    style={{ flex: 1 }}
                   >
-                    {content}
-                  </BottomInsetContext.Provider>
-                </Animated.View>
+                    <BottomInsetContext.Provider
+                      value={isLandscapeTablet ? 0 : 96 + insets.bottom}
+                    >
+                      {content}
+                    </BottomInsetContext.Provider>
+                  </Animated.View>
+                )}
               </View>
             </View>
             {!editorVisible && !isLandscapeTablet && (
@@ -1638,6 +1686,13 @@ function CalendarScreen({
     );
   const localeTag =
     language === "fa" ? "fa-IR" : language === "tr" ? "tr-TR" : "en-US";
+  // Which way did the month change (for the slide)?
+  const monthIdx = calendarMonth.year * 12 + calendarMonth.month;
+  const lastMonthIdx = useRef(monthIdx);
+  const monthDir = monthIdx >= lastMonthIdx.current ? 1 : -1;
+  useEffect(() => {
+    lastMonthIdx.current = monthIdx;
+  }, [monthIdx]);
   return (
     <ScrollView contentContainerStyle={styles.pageContent}>
       <Text style={[styles.pageTitle, { color: c.ink }]}>{t.calendar}</Text>
@@ -1657,9 +1712,11 @@ function CalendarScreen({
           >
             <ChevronLeft size={18} color={c.ink} />
           </Pressable>
-          <Text style={[styles.calendarMonth, { color: c.ink }]}>
-            {calendarData.monthLabel}
-          </Text>
+          <Animated.View key={`ml-${monthIdx}`} entering={adv(monthIn(monthDir, rtl))}>
+            <Text style={[styles.calendarMonth, { color: c.ink }]}>
+              {calendarData.monthLabel}
+            </Text>
+          </Animated.View>
           <Pressable
             onPress={next}
             style={[
@@ -1679,7 +1736,7 @@ function CalendarScreen({
             </View>
           ))}
         </View>
-        <View style={[styles.calendarDays, rtl && styles.rowReverse]}>
+        <Animated.View key={`md-${monthIdx}`} entering={adv(monthIn(monthDir, rtl))} style={[styles.calendarDays, rtl && styles.rowReverse]}>
           {calendarData.cells.map((day, index) => {
             if (day === null)
               return (
@@ -1735,7 +1792,7 @@ function CalendarScreen({
               </Pressable>
             );
           })}
-        </View>
+        </Animated.View>
         <Text style={[styles.calendarNote, { color: c.muted }]}>
           {t.selectedDate ||
             (language === "fa"
@@ -1780,12 +1837,14 @@ function CalendarScreen({
           onFavorite={onFavorite}
         />
       ) : (
-        <EmptyState
-          c={c}
-          title={t.emptyCalendar}
-          hint={t.noEntriesHint}
-          icon={BookOpen}
-        />
+        <Animated.View key={`empty-${selectedDate}`} entering={adv(fadeIn(0, 240))}>
+          <EmptyState
+            c={c}
+            title={t.emptyCalendar}
+            hint={t.noEntriesHint}
+            icon={BookOpen}
+          />
+        </Animated.View>
       )}
     </ScrollView>
   );
@@ -1808,6 +1867,7 @@ function EntryList({
         <Animated.View
           key={entry.id}
           entering={fadeInDown(stagger(index))}
+          exiting={adv(fadeOut())}
           layout={listLayout()}
           style={[
             styles.entryCard,

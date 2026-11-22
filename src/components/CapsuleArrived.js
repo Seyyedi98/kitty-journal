@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { Text } from '../ui';
+import { Animated, popIn } from '../motion';
 import { Button } from './common';
 import CatImage from './CatImage';
 import { fmt } from '../i18n';
@@ -19,7 +20,7 @@ export default function CapsuleArrived({ items, onView, onLater, t, c, rtl, num 
   return (
     <Modal visible={list.length > 0} transparent animationType="fade" onRequestClose={onLater}>
       <View style={s.backdrop}>
-        <View style={[s.card, { backgroundColor: c.paper, borderColor: c.line }]}>
+        <Animated.View entering={popIn()} style={[s.card, { backgroundColor: c.paper, borderColor: c.line }]}>
           <CatImage source={CAT} width={130} />
           <Text style={{ color: c.ink, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>
             {one ? t.capsuleArrTitle : fmt(t.capsuleArrTitleMany, { n: num(list.length) })}
@@ -34,7 +35,7 @@ export default function CapsuleArrived({ items, onView, onLater, t, c, rtl, num 
             <Button label={t.capsuleArrLater} onPress={onLater} c={c} rtl={rtl} style={{ flex: 1 }} />
             <Button label={t.capsuleArrView} onPress={onView} c={c} rtl={rtl} variant="primary" style={{ flex: 1 }} />
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
