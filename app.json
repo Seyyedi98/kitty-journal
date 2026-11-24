@@ -53,7 +53,8 @@
               "minHeight": "110dp",
               "targetCellWidth": 2,
               "targetCellHeight": 2,
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widget-preview/today.png"
             },
             {
               "name": "KittyWeek",
@@ -63,7 +64,8 @@
               "minHeight": "110dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widget-preview/week.png"
             },
             {
               "name": "KittyMonth",
@@ -73,7 +75,8 @@
               "minHeight": "250dp",
               "targetCellWidth": 4,
               "targetCellHeight": 4,
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widget-preview/month.png"
             }
           ]
         }

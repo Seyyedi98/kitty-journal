@@ -13,7 +13,7 @@ const SAMPLE_FA = 'این یک نمونهٔ نوشتهٔ فارسی است ۱۲�
 const SAMPLE_EN = 'The quick brown fox · Günaydın 0123456789';
 
 /** Light / dark mode and the colour theme, on a page of their own so Settings stays short. */
-export default function AppearanceScreen({ t, c, rtl, appearance, setAppearance, theme, setTheme, dark, language = 'en', faFont = 'vazirmatn', setFaFont = () => {}, latinFont = 'dmsans', setLatinFont = () => {}, advancedMotion = false, onAdvancedMotion = () => {}, onBack }) {
+export default function AppearanceScreen({ t, c, rtl, appearance, setAppearance, theme, setTheme, dark, language = 'en', faFont = 'vazirmatn', setFaFont = () => {}, latinFont = 'dmsans', setLatinFont = () => {}, reduceMotion = false, onReduceMotion = () => {}, onBack }) {
   const fa = language === 'fa';
   const list = fa ? PERSIAN_FONTS : LATIN_FONTS;
   const families = fa ? PERSIAN_FONT_FAMILIES : LATIN_FONT_FAMILIES;
@@ -51,8 +51,9 @@ export default function AppearanceScreen({ t, c, rtl, appearance, setAppearance,
         <View style={[s.switchRow, rtl && { flexDirection: 'row-reverse' }]}>
           <Text style={{ flex: 1, color: c.ink, fontSize: 13, lineHeight: 20, textAlign: rtl ? 'right' : 'left' }}>{t.advMotionHint}</Text>
           <Switch
-            value={Boolean(advancedMotion)}
-            onValueChange={onAdvancedMotion}
+            value={Boolean(reduceMotion)}
+            onValueChange={onReduceMotion}
+            style={rtl ? { transform: [{ scaleX: -1 }] } : undefined}
             trackColor={{ false: c.line, true: c.accent }}
             thumbColor="#FFFFFF"
             accessibilityLabel={t.advMotionTitle}

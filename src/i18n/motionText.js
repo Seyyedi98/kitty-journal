@@ -1,6 +1,6 @@
-// Strings for the "Advanced animations" switch (Settings -> Appearance). Merged over the normal translations in App.js.
+// Strings for the "Reduce animations" switch (Settings -> Appearance). Merged over the normal translations in App.js.
 export const motionText = {
-  en: { advMotionTitle: 'Advanced animations', advMotionHint: 'Smoother transitions between pages, and popups that glide in. Off by default; turn it off again if the app feels slow on your phone.' },
-  fa: { advMotionTitle: 'انیمیشن‌های پیشرفته', advMotionHint: 'جابه‌جایی نرم‌تر بین صفحه‌ها و ظاهر شدن آرام پنجره‌ها. به‌صورت پیش‌فرض خاموش است؛ اگر روی گوشی‌ات سنگین بود دوباره خاموشش کن.' },
-  tr: { advMotionTitle: 'Gelişmiş animasyonlar', advMotionHint: 'Sayfalar arasında daha yumuşak geçişler ve süzülerek açılan pencereler. Varsayılan olarak kapalı; telefonunda yavaşlık olursa tekrar kapat.' },
+  en: { advMotionTitle: 'Reduce animations', advMotionHint: 'Smooth page transitions and gliding popups are on by default. Turn this on for simpler, lighter animations if the app feels slow on your phone.' },
+  fa: { advMotionTitle: 'کمتر کردن انیمیشن‌ها', advMotionHint: 'انیمیشن‌های نرم جابه‌جایی صفحه‌ها و پنجره‌ها به‌صورت پیش‌فرض روشن است. اگر برنامه روی گوشی‌ات سنگین بود، این گزینه را روشن کن تا انیمیشن‌ها ساده‌تر و سبک‌تر شوند.' },
+  tr: { advMotionTitle: 'Animasyonları azalt', advMotionHint: 'Akıcı sayfa geçişleri ve süzülen pencereler varsayılan olarak açıktır. Uygulama telefonunda yavaşsa bunu açıp daha sade, hafif animasyonlar kullan.' },
 };

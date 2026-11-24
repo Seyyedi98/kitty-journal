@@ -255,7 +255,9 @@ function AppShell() {
   const remote = useRemoteConfig(db, language); // announcements (and later flags / minimum version) from the server
   const [calendarType, setCalendarType] = useState("default");
   const [appearance, setAppearance] = useState("system");
-  const [advancedMotion, setAdvancedMotionState] = useState(false); // Settings -> Appearance; off by default
+  // Smooth animations are ON by default; Settings -> Appearance has a "reduce animations" switch (saved as calmMotion).
+  const [calmMotion, setCalmMotion] = useState(false);
+  const advancedMotion = !calmMotion;
   applyAdvancedMotion(advancedMotion);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -372,7 +374,7 @@ function AppShell() {
         setLanguage(lang);
         setCalendarType(cal);
         setAppearance(look);
-        setAdvancedMotionState(saved.advancedMotion === true);
+        setCalmMotion(saved.calmMotion === true);
         if (THEME_KEYS.includes(saved.theme)) setTheme(saved.theme);
         if (PERSIAN_FONT_KEYS.includes(saved.faFont)) setFaFont(saved.faFont);
         setCapsuleSeen(Array.isArray(saved.capsuleSeen) ? saved.capsuleSeen : []);
@@ -626,9 +628,9 @@ function AppShell() {
     setLatinFont(value);
     persistSetting("latinFont", value);
   };
-  const changeAdvancedMotion = (value) => {
-    setAdvancedMotionState(Boolean(value));
-    persistSetting("advancedMotion", Boolean(value));
+  const changeReduceMotion = (value) => {
+    setCalmMotion(Boolean(value));
+    persistSetting("calmMotion", Boolean(value));
   };
   const changeAppearance = (value) => {
     setAppearance(value);
@@ -917,8 +919,8 @@ function AppShell() {
         setFaFont={changeFaFont}
         latinFont={latinFont}
         setLatinFont={changeLatinFont}
-        advancedMotion={advancedMotion}
-        onAdvancedMotion={changeAdvancedMotion}
+        reduceMotion={calmMotion}
+        onReduceMotion={changeReduceMotion}
         onBack={() => setSubScreen(null)}
       />
     );

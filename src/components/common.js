@@ -117,6 +117,7 @@ export function ToggleRow({ title, subtitle, value, onValueChange, c, rtl, disab
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
+        style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} // mirrored in right-to-left layouts
         trackColor={{ false: c.line, true: c.sageDark }}
         thumbColor={c.card}
         accessibilityLabel={title}

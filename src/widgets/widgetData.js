@@ -2,7 +2,6 @@
 import {
   calendarDateKey,
   calendarMonthLength,
-  calendarWeekdayLabels,
   dateKey,
   formatCalendarMonth,
   formatDateKey,
@@ -10,6 +9,16 @@ import {
   parseDateKey,
   weekStartFor,
 } from '../calendar';
+
+// Short weekday names, indexed like Date#getDay() (0 = Sunday). Fixed here so the widget never depends on the app's label helper.
+const WEEKDAYS = {
+  fa: ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'],
+  tr: ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'],
+  en: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+};
+const weekdayName = (language, dow) => (WEEKDAYS[language] || WEEKDAYS.en)[dow];
+/** Weekend days: Friday for Persian, Saturday and Sunday otherwise. */
+const isWeekend = (language, dow) => (language === 'fa' ? dow === 5 : dow === 0 || dow === 6);
 
 const tag = (language) => (language === 'fa' ? 'fa-IR' : language === 'tr' ? 'tr-TR' : 'en-US');
 
@@ -43,12 +52,16 @@ export function weekData({ now = new Date(), language = 'en', calendar = 'defaul
   const nf = new Intl.NumberFormat(tag(language), { useGrouping: false });
   const rtl = language === 'fa';
   const back = (now.getDay() - weekStartFor(language) + 7) % 7;
-  const labels = calendarWeekdayLabels(language).map((w) => (rtl ? Array.from(w)[0] : w.slice(0, 2)));
   const todayKey = dateKey(now);
-  let days = labels.map((wd, i) => {
+  let days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back + i, 12);
     const k = dateKey(d);
-    return { wd, label: nf.format(getCalendarParts(k, cal).day), today: k === todayKey };
+    return {
+      wd: weekdayName(language, d.getDay()),
+      label: nf.format(getCalendarParts(k, cal).day),
+      today: k === todayKey,
+      weekend: isWeekend(language, d.getDay()),
+    };
   });
   if (rtl) days = [...days].reverse();
   return { days, rtl };
@@ -65,14 +78,18 @@ export function monthData({ now = new Date(), language = 'en', calendar = 'defau
   const length = calendarMonthLength(year, month, cal);
   const cells = [];
   for (let i = 0; i < offset; i += 1) cells.push({ blank: true });
-  for (let d = 1; d <= length; d += 1) cells.push({ label: nf.format(d), today: d === todayDay });
+  for (let d = 1; d <= length; d += 1) {
+    cells.push({ label: nf.format(d), today: d === todayDay, weekend: isWeekend(language, (first.getDay() + d - 1) % 7) });
+  }
   while (cells.length % 7) cells.push({ blank: true });
   let weeks = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  let weekdays = calendarWeekdayLabels(language).map((w) => (rtl ? Array.from(w)[0] : w.slice(0, 2)));
+  let weekdays = Array.from({ length: 7 }, (_, i) => weekdayName(language, (weekStartFor(language) + i) % 7));
+  let weekdayWeekend = Array.from({ length: 7 }, (_, i) => isWeekend(language, (weekStartFor(language) + i) % 7));
   if (rtl) {
     weeks = weeks.map((w) => [...w].reverse());
     weekdays = [...weekdays].reverse();
+    weekdayWeekend = [...weekdayWeekend].reverse();
   }
-  return { title: formatCalendarMonth(year, month, language, cal), weekdays, weeks, rtl };
+  return { title: formatCalendarMonth(year, month, language, cal), weekdays, weekdayWeekend, weeks, rtl };
 }
