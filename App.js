@@ -76,6 +76,9 @@ import {
 import { translations } from "./src/i18n";
 import { capsuleText } from "./src/i18n/capsule";
 import { motionText } from "./src/i18n/motionText";
+import { aboutText } from "./src/i18n/about";
+import AboutScreen from "./src/screens/AboutScreen";
+import SplashScreen from "./src/components/SplashScreen";
 import { maskLockedList, nextUnlockDelay } from "./src/utils/capsule";
 import { fmt } from "./src/i18n";
 import {
@@ -272,7 +275,7 @@ function AppShell() {
     getCalendarParts(dateKey(), "gregorian"),
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [subScreen, setSubScreen] = useState(null); // null | "premium" | "appearance" | "trash" | "tags" | "backup" | "storage" | "reminders" | "lock" | "account" | "support"
+  const [subScreen, setSubScreen] = useState(null); // null | "premium" | "appearance" | "trash" | "tags" | "backup" | "storage" | "reminders" | "lock" | "account" | "support" | "about"
   const [trashCount, setTrashCount] = useState(0);
   const [ready, setReady] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -293,7 +296,7 @@ function AppShell() {
 
   setUiLanguage(language);
   const t = useMemo(
-    () => ({ ...(translations[language] || translations.en), ...(capsuleText[language] || capsuleText.en), ...(motionText[language] || motionText.en) }),
+    () => ({ ...(translations[language] || translations.en), ...(capsuleText[language] || capsuleText.en), ...(motionText[language] || motionText.en), ...(aboutText[language] || aboutText.en) }),
     [language],
   );
   const rtl = language === "fa";
@@ -328,7 +331,7 @@ function AppShell() {
   const isLandscapeTablet = isTablet && width > height;
   const contentWidth = Math.min(width - (isTablet ? 88 : 0), 1060);
 
-  const refresh = useCallback(async () => {
+  const loadJournal = useCallback(async () => {
     const [rows, tagRows, moods, trashed, nbRows] = await Promise.all([
       listEntries(db),
       listTags(db),
@@ -345,6 +348,29 @@ function AppShell() {
     setTrashCount(trashed);
     setReady(true);
   }, [db]);
+
+  // Several refresh() calls at nearly the same time (delete + notebook change, undo, …) share one run:
+  // while a load is running, further calls just ask for one more load afterwards and wait for the same result.
+  const refreshing = useRef(null);
+  const refreshAgain = useRef(false);
+  const refresh = useCallback(() => {
+    if (refreshing.current) {
+      refreshAgain.current = true;
+      return refreshing.current;
+    }
+    const run = (async () => {
+      try {
+        do {
+          refreshAgain.current = false;
+          await loadJournal();
+        } while (refreshAgain.current);
+      } finally {
+        refreshing.current = null;
+      }
+    })();
+    refreshing.current = run;
+    return run;
+  }, [loadJournal]);
 
   // First load: migrations already ran in SQLiteProvider.onInit.
   useEffect(() => {
@@ -877,6 +903,16 @@ function AppShell() {
         onOpenBackup={() => setSubScreen("backup")}
       />
     );
+  else if (settingsOpen && subScreen === "about")
+    content = (
+      <AboutScreen
+        t={t}
+        c={c}
+        rtl={rtl}
+        onBack={() => setSubScreen(null)}
+        runExternal={lock.runExternal}
+      />
+    );
   else if (settingsOpen && subScreen === "support")
     content = (
       <SupportScreen
@@ -1094,8 +1130,7 @@ function AppShell() {
     />
   );
 
-  if (!lock.ready)
-    return <View style={[styles.safeRoot, { backgroundColor: c.bg }]} />;
+  if (!lock.ready) return <SplashScreen label={t.preparing} />;
   if (lock.locked)
     return (
       <View style={[styles.safeRoot, { backgroundColor: c.bg }]}>
@@ -1107,6 +1142,8 @@ function AppShell() {
         <LockScreen lock={lock} t={t} c={c} rtl={rtl} insets={insets} />
       </View>
     );
+
+  if (!ready) return <SplashScreen label={t.preparing} />;
 
   if (showOnboarding && ready)
     return (

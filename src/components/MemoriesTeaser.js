@@ -28,7 +28,7 @@ const TINTS = [
   "#F4D9E3",
 ];
 
-const cat = (i) => ({ uri: TEASER_CATS[i % TEASER_CATS.length] });
+const cat = (i) => TEASER_CATS[i % TEASER_CATS.length];
 
 /** Photo wall made of little cat "photos", sized like the real Memories grid so nothing is left over. */
 function WallPreview() {

@@ -205,6 +205,7 @@ export default function EditorModal({
   const editorWrap = useRef(null);
   const entryIdRef = useRef(null);
   const createdHere = useRef(false);
+  const needsRefresh = useRef(false); // the journal list is reloaded once when the editor closes, not after every autosave
   const deletedRef = useRef(false);
 
   const values = useMemo(
@@ -240,7 +241,7 @@ export default function EditorModal({
       setSaveError('');
       entryIdRef.current = id;
       if (wasNew) createdHere.current = true;
-      onChanged?.();
+      needsRefresh.current = true;
     },
     [db, onChanged],
   );
@@ -322,8 +323,20 @@ export default function EditorModal({
         /* an empty leftover row is harmless */
       }
     }
+    if (needsRefresh.current) {
+      needsRefresh.current = false;
+      try { await onChanged?.(); } catch { /* the list refreshes on the next change anyway */ }
+    }
     onClose();
   };
+
+  // Any other way of closing (e.g. Back): still reload the list once.
+  useEffect(() => {
+    if (!visible && needsRefresh.current) {
+      needsRefresh.current = false;
+      onChanged?.();
+    }
+  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ensureSaved = async () => {
     try {

@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Heart,
   HardDrive,
+  Info,
   LifeBuoy,
   Lock,
   Tag,
@@ -185,6 +186,15 @@ export default function SettingsScreen({
               {chevron}
             </View>
           }
+          c={c}
+          rtl={rtl}
+        />
+        <LinkRow
+          icon={Info}
+          title={t.about}
+          subtitle={t.aboutRowHint}
+          onPress={() => onOpen("about")}
+          trailing={chevron}
           c={c}
           rtl={rtl}
           last

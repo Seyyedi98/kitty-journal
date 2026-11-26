@@ -39,9 +39,20 @@ const toState = (s) => (s ? {
   polling: false,
 } : EMPTY);
 
+/** A short string that changes only when Premium's on/off/expired result would change with time. */
+function premiumFlags(state, now) {
+  if (!state) return '';
+  const active = premiumActive({ premium: state.premiumRaw, expiresAt: state.expiresAt, checkedAt: state.checkedAt, lastSeenAt: state.lastSeenAt }, now, OFFLINE_GRACE_DAYS);
+  const expired = state.expiresAt && Date.parse(state.expiresAt) <= now;
+  return `${state.premiumRaw}|${active}|${Boolean(expired)}`;
+}
+
 export function AccountProvider({ children }) {
   const [state, setState] = useState({ ...EMPTY, ready: false });
   const [tick, setTick] = useState(() => Date.now()); // re-evaluates Premium as time passes
+  const flagsRef = useRef(null); // the Premium result the last tick produced
+  const stateRef = useRef(null); // latest state, for the timer below
+  stateRef.current = state;
   const sessionRef = useRef(null);
   const lastEntCheck = useRef(0);
   const pollRef = useRef(null);
@@ -118,7 +129,12 @@ export function AccountProvider({ children }) {
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') { setTick(Date.now()); refreshEntitlement(false); if (pollRef.current) pollRef.current(); } });
     const id = setInterval(() => {
       const now = Date.now();
-      setTick(now);
+      // Re-render the whole app only when Premium would actually flip (not every minute).
+      const flags = premiumFlags(stateRef.current, now);
+      if (flags !== flagsRef.current) {
+        flagsRef.current = flags;
+        setTick(now);
+      }
       // keep the "latest time this app has seen" fresh, so a clock set back later is noticed
       const s = sessionRef.current;
       if (s && now - (s.lastSeenAt || 0) > 5 * 60 * 1000) patchSession({ lastSeenAt: now });
@@ -247,6 +263,7 @@ export function AccountProvider({ children }) {
     const { premiumRaw, ...rest } = state;
     const active = premiumActive({ premium: premiumRaw, expiresAt: state.expiresAt, checkedAt: state.checkedAt, lastSeenAt: state.lastSeenAt }, tick, OFFLINE_GRACE_DAYS);
     const expired = state.expiresAt && Date.parse(state.expiresAt) <= tick;
+    flagsRef.current = `${premiumRaw}|${active}|${Boolean(expired)}`;
     return {
       ...rest,
       premium: premiumRaw === null ? null : active,

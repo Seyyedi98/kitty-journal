@@ -17,6 +17,7 @@ import { usePremium } from '../premium';
 import CatImage from '../components/CatImage';
 
 const LOCK_CAT = require('../../assets/images/lock-cat.png');
+const WELCOME_CAT = require('../../assets/images/about-cat.webp');
 
 const PAGES = 6;
 
@@ -96,7 +97,9 @@ export default function OnboardingScreen({
   return (
     <View style={[s.root, { backgroundColor: c.bg, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
       <ScrollView contentContainerStyle={s.body}>
-        {page === 2 ? (
+        {page === 0 ? (
+          <CatImage source={WELCOME_CAT} width={250} style={{ marginBottom: 6 }} />
+        ) : page === 2 ? (
           <CatImage source={LOCK_CAT} width={190} style={{ marginBottom: 6 }} />
         ) : (
           <View style={[s.icon, { backgroundColor: c.sage }]}>
