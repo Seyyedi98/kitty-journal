@@ -28,7 +28,7 @@ export default function AboutScreen({ t, c, rtl, onBack, runExternal = (fn) => f
     <ScrollView contentContainerStyle={s.page}>
       <SubHeader title={t.about} onBack={onBack} c={c} rtl={rtl} t={t} />
       <CatImage source={ABOUT_CAT} width={230} />
-      <Text style={{ color: c.ink, fontSize: 22, fontWeight: '700', textAlign: 'center' }}>Kitty Journal</Text>
+      <Text style={{ color: c.ink, fontSize: 22, fontWeight: '700', textAlign: 'center' }}>{t.appName}</Text>
       <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center', marginBottom: 6 }}>{t.aboutTagline}</Text>
 
       <Card c={c} rtl={rtl}>

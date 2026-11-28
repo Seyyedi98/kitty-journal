@@ -142,7 +142,7 @@ export default function MoodYear({ t, c, rtl, language, calendar, today, dayMood
     if (sharing) return;
     setSharing(true);
     try {
-      const title = `Kitty Journal ${nf.format(year)}`;
+      const title = `Miora ${nf.format(year)}`;
       const file = await makeImageFile(shotRef.current, { title, dateKey: today, dialogTitle: title });
       await deliverFile(file, 'share', title);
     } catch (e) {
@@ -185,7 +185,7 @@ export default function MoodYear({ t, c, rtl, language, calendar, today, dayMood
           {legend}
           <View style={[s.row, rtl && s.rowReverse, { justifyContent: 'space-between' }]}>
             <Text style={{ color: c.muted, fontSize: 11 }}>{daysText}</Text>
-            <Text style={{ color: c.muted, fontSize: 11, fontWeight: '700' }}>Kitty Journal</Text>
+            <Text style={{ color: c.muted, fontSize: 11, fontWeight: '700' }}>Miora</Text>
           </View>
         </View>
       </View>

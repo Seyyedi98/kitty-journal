@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { BadgeCheck, Check, CreditCard, Lock, RefreshCw, Tag } from 'lucide-react-native';
 import { ScrollView, Text, TextInput } from '../ui';
 import { Button, Card, Note, SubHeader } from '../components/common';
@@ -17,6 +17,10 @@ const PAYMENT_NOTE = { paid: 'planPaid', failed: 'planFailed', review: 'planRevi
 const PLUS_CAT = require('../../assets/images/plus-cat.png');
 const GREEN = '#2F6B3A';
 const RED = '#B64E45';
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// The last plans the server gave: shown at once the next time the page opens, then refreshed.
+let PLANS_CACHE = null; // { language, data }
+const RETRY_CODES = ['network', 'timeout', 'server', 'rate_limited'];
 
 /** What Free and Plus include, and the plans to buy. Plans, prices and discount codes always come from the server. */
 export default function PremiumScreen({ t, c, rtl, language = 'en', premium, paymentEnabled = true, num = String, onBack, onOpenAccount }) {
@@ -25,9 +29,13 @@ export default function PremiumScreen({ t, c, rtl, language = 'en', premium, pay
   const row = rtl ? 'row-reverse' : 'row';
   const live = serverReady();
 
-  const [status, setStatus] = useState('idle'); // idle | loading | ready | error
-  const [data, setData] = useState(null);
-  const [selected, setSelected] = useState(null);
+  const cached = PLANS_CACHE && PLANS_CACHE.language === language ? PLANS_CACHE.data : null;
+  const [status, setStatus] = useState(cached ? 'ready' : 'idle'); // idle | loading | ready | error
+  const [data, setData] = useState(cached);
+  const [selected, setSelected] = useState(cached && cached.plans[0] ? cached.plans[0].id : null);
+  const alive = useRef(true);
+  const loadSeq = useRef(0);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const [codeText, setCodeText] = useState('');
   const [applied, setApplied] = useState(''); // a code the server accepted
   const [quotes, setQuotes] = useState({}); // planId → { price, amount, discount } | { error }
@@ -35,19 +43,44 @@ export default function PremiumScreen({ t, c, rtl, language = 'en', premium, pay
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
 
+  const userId = account.user ? account.user.id : null;
   const load = useCallback(async () => {
-    setStatus('loading');
-    try {
-      const n = normalizePlans(await getApi().plans(), language);
-      setData(n);
-      setSelected((cur) => (n.plans.some((p) => p.id === cur) ? cur : (n.plans[0] || {}).id || null));
-      setStatus('ready');
-    } catch (e) {
-      setMsg(errText(t, e, num));
-      setStatus('error');
+    const seq = ++loadSeq.current;
+    const haveCache = Boolean(PLANS_CACHE && PLANS_CACHE.language === language);
+    if (!haveCache) setStatus('loading');
+    let last = null;
+    // a busy network or server right after signing in often answers on the second try
+    for (let i = 0; i < 3; i += 1) {
+      try {
+        const n = normalizePlans(await getApi().plans(), language);
+        if (!alive.current || seq !== loadSeq.current) return;
+        PLANS_CACHE = { language, data: n };
+        setData(n);
+        setSelected((cur) => (n.plans.some((p) => p.id === cur) ? cur : (n.plans[0] || {}).id || null));
+        setMsg('');
+        setStatus('ready');
+        return;
+      } catch (e) {
+        last = e;
+        if (!(e instanceof ApiError) || !RETRY_CODES.includes(e.code) || i === 2) break;
+        await sleep(i === 0 ? 800 : 2000);
+        if (!alive.current || seq !== loadSeq.current) return;
+      }
     }
+    if (!alive.current || seq !== loadSeq.current) return;
+    if (haveCache) return; // the plans already on screen stay
+    // the short code after the text tells us what went wrong when someone reports it
+    setMsg(`${errText(t, last, num)}${last instanceof ApiError ? ` (${last.code}${last.status ? ` ${last.status}` : ''})` : ''}`);
+    setStatus('error');
   }, [language, t, num]);
-  useEffect(() => { if (live) load(); }, [live, language]); // eslint-disable-line react-hooks/exhaustive-deps
+  // loaded when the page opens, again after logging in or out, and again when the app comes back after a failure
+  useEffect(() => { if (live) load(); }, [live, language, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active' && live && statusRef.current !== 'ready') load(); });
+    return () => sub.remove();
+  }, [live, load]);
+  const statusRef = useRef(status);
+  statusRef.current = status;
   // opening this screen with a purchase still open (for example after the app was closed): ask the server how it went
   useEffect(() => { if (account.pendingOrder) account.pollOrder(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

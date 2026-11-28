@@ -104,13 +104,13 @@ const FAKE_LEAFLET = `(function(){
 console.log('boot');
 await step('Onboarding: welcome, companion, passcode, log in, reminders, done; language switches; every page can be skipped through; finishing is remembered', async () => {
   const mainBtn = (label) => page.locator('[role="button"]').filter({ hasText: new RegExp(`^${label}$`) }).last();
-  await waitForText('Welcome to Kitty Journal');
+  await waitForText('Welcome to Miora');
   await waitForText('Press Next to get started');
   // language: Persian re-renders the intro in Persian, English brings it back
   await text('فارسی', { exact: true }).first().click();
-  await waitForText('به کیتی ژورنال خوش آمدی');
+  await waitForText('به میورا خوش آمدی');
   await text('English', { exact: true }).first().click();
-  await waitForText('Welcome to Kitty Journal');
+  await waitForText('Welcome to Miora');
   await mainBtn('Next').click();
   await waitForText('Your life companion');
   await waitForText('confide in privately');
@@ -128,7 +128,7 @@ await step('Onboarding: welcome, companion, passcode, log in, reminders, done; l
   // permission denied: explained, nothing scheduled, can still continue
   await page.evaluate(() => { window.__notifPerm = 'denied'; });
   await text('Remind me to write', { exact: true }).first().click();
-  await waitForText('Notifications are turned off for Kitty Journal');
+  await waitForText('Notifications are turned off for Miora');
   assert.equal(await page.evaluate(() => window.__scheduled.length), 0);
   // the time can be chosen here; with permission granted the reminder uses it
   await page.evaluate(() => { window.__notifPerm = 'granted'; });
@@ -145,7 +145,7 @@ await step('Onboarding: welcome, companion, passcode, log in, reminders, done; l
   assert.deepEqual(await errors(), []);
 });
 await step('app boots, migrations run, home renders without errors', async () => {
-  await waitForText('Kitty Journal');
+  await waitForText('Miora');
   await waitForText('Recent entries');
   const v = one('PRAGMA user_version').user_version;
   assert.ok(v >= 4, 'user_version ' + v);
@@ -915,7 +915,7 @@ await step('tablet landscape: dock does not overlap content; one Settings button
   await waitForText('Recent entries');
   const r = await page.evaluate(() => {
     const dock = document.querySelector('[data-testid="tab-home"]').closest('[style*="position: absolute"]').getBoundingClientRect();
-    const h = [...document.querySelectorAll('span')].find((e) => e.textContent === 'Recent entries' || e.textContent === 'Kitty Journal' && false) ; if (!h) return { missing: document.body.innerText.slice(0, 200) }; const hr = h.getBoundingClientRect();
+    const h = [...document.querySelectorAll('span')].find((e) => e.textContent === 'Recent entries' || e.textContent === 'Miora' && false) ; if (!h) return { missing: document.body.innerText.slice(0, 200) }; const hr = h.getBoundingClientRect();
     const settings = document.querySelectorAll('[aria-label="Settings"]').length;
     return { dockRight: dock.right, textLeft: hr.left, settings, dockTop: dock.top };
   });
@@ -1086,7 +1086,7 @@ await step('Reminders (B4): permission, schedule per weekday, no duplicates on e
   // permission denied: stays off, explains why, schedules nothing
   await page.evaluate(() => { window.__notifPerm = 'denied'; });
   await toggle.click();
-  await waitForText('Notifications are turned off for Kitty Journal');
+  await waitForText('Notifications are turned off for Miora');
   assert.equal(await scheduled(), 0);
   assert.equal(await toggle.isChecked(), false);
 
@@ -1153,13 +1153,13 @@ await step('App lock (C1): set PIN, lock on return, wrong/right PIN, biometric, 
 
   // leaving the app locks it, and nothing of the journal is rendered
   await background();
-  await waitForText('Kitty Journal is locked');
+  await waitForText('Miora is locked');
   assert.ok(!(await bodyText()).includes('Recent entries') && !(await bodyText()).includes('App lock is on'), 'journal hidden while locked');
   await pad('0000');
   await waitForText('Wrong PIN.');
   await pad('1234');
   await waitForText('Turn off app lock');
-  assert.ok(!(await bodyText()).includes('Kitty Journal is locked'));
+  assert.ok(!(await bodyText()).includes('Miora is locked'));
 
   // fingerprint unlocks without a PIN
   await page.locator('input[type="checkbox"][aria-label="Use fingerprint / face"]').click();
@@ -1168,7 +1168,7 @@ await step('App lock (C1): set PIN, lock on return, wrong/right PIN, biometric, 
   await background();
   await waitFor(async () => (await page.evaluate(() => window.__bioCalls)) >= 1);
   await waitForText('Turn off app lock');
-  assert.ok(!(await bodyText()).includes('Kitty Journal is locked'), 'biometric unlocked');
+  assert.ok(!(await bodyText()).includes('Miora is locked'), 'biometric unlocked');
   await page.locator('input[type="checkbox"][aria-label="Use fingerprint / face"]').click();
   await wait(300);
 
@@ -1182,7 +1182,7 @@ await step('App lock (C1): set PIN, lock on return, wrong/right PIN, biometric, 
   await pad('4321');
   await waitForText('PIN changed');
   await background();
-  await waitForText('Kitty Journal is locked');
+  await waitForText('Miora is locked');
   await pad('1234');
   await waitForText('Wrong PIN.');
   await pad('4321');
@@ -1195,7 +1195,7 @@ await step('App lock (C1): set PIN, lock on return, wrong/right PIN, biometric, 
   await waitForText('App lock is off');
   assert.ok(!(await page.evaluate(() => window.__secure.has('kj.pin.v1'))), 'PIN record removed');
   await background();
-  assert.ok(!(await bodyText()).includes('Kitty Journal is locked'), 'no lock when off');
+  assert.ok(!(await bodyText()).includes('Miora is locked'), 'no lock when off');
   assert.deepEqual(await errors(), []);
   await page.evaluate(() => window.__pressBack()); await wait(250);
   await page.evaluate(() => window.__pressBack()); await wait(250);
@@ -1232,7 +1232,7 @@ await step('settings persist to the database and Persian switches layout/labels'
 });
 await step('Persian RTL: dock order/pill and text alignment', async () => {
   await label('tab-home').click();
-  await waitForText('Kitty Journal');
+  await waitForText('Miora');
   const x = async (id) => (await page.locator(`[data-testid="${id}"]`).boundingBox()).x;
   assert.ok((await x('tab-home')) > (await x('tab-insights')), 'Home is the right-most tab in RTL');
   // filter chips start at the right edge in Persian

@@ -92,7 +92,7 @@ function WrappedCard({ t, c, rtl, language, calendar, stats, title, nf }) {
           <Text style={{ color: c.sageDark, fontSize: 13, fontWeight: '700' }}>#{stats.topTag.name}</Text>
         </View>
       ) : null}
-      <Text style={{ color: c.muted, fontSize: 10, textAlign: 'center', marginTop: 4 }}>🐾 Kitty Journal 🐾</Text>
+      <Text style={{ color: c.muted, fontSize: 10, textAlign: 'center', marginTop: 4 }}>🐾 Miora 🐾</Text>
     </View>
   );
 }
@@ -163,7 +163,7 @@ export default function WrappedSection({ t, c, rtl, language, calendar, today, e
   const title = mode === 'month' ? formatCalendarMonth(year, sel, language, calendar) : nf.format(year);
   const Prev = rtl ? ChevronRight : ChevronLeft;
   const Next = rtl ? ChevronLeft : ChevronRight;
-  const info = { title: `Kitty Journal ${title}`, dateKey: today, dialogTitle: `Kitty Journal ${title}` };
+  const info = { title: `Miora ${title}`, dateKey: today, dialogTitle: `Miora ${title}` };
 
   const finish = async (file, how) => {
     const r = await deliverFile(file, how, info.dialogTitle);
@@ -206,7 +206,7 @@ export default function WrappedSection({ t, c, rtl, language, calendar, today, e
       const doc = buildBookHtml({
         title,
         subtitle: fmt(t.bookEntries, { n: nfGroup.format(items.length) }),
-        items, rtl, footer: 'Kitty Journal', fontFaces, template: tpl,
+        items, rtl, footer: 'Miora', fontFaces, template: tpl,
         stats: [
           [t.writingDays, nfGroup.format(stats.writingDays)],
           [t.totalWords, nfGroup.format(stats.words)],

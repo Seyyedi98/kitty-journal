@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Kitty Journal",
+    "name": "Miora",
     "slug": "kitty-journal",
     "version": "0.2.0",
     "icon": "./assets/icon.png",
@@ -33,13 +33,13 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kitty Journal needs access to your photos to attach them to entries."
+          "photosPermission": "Miora needs access to your photos to attach them to entries."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Kitty Journal uses your location only when you tap “Use current location”."
+          "locationWhenInUsePermission": "Miora uses your location only when you tap “Use current location”."
         }
       ],
       [
@@ -48,7 +48,7 @@
           "widgets": [
             {
               "name": "KittyToday",
-              "label": "Kitty Today",
+              "label": "Miora Today",
               "description": "Today's date",
               "minWidth": "110dp",
               "minHeight": "110dp",
@@ -59,7 +59,7 @@
             },
             {
               "name": "KittyWeek",
-              "label": "Kitty Week",
+              "label": "Miora Week",
               "description": "Today and this week",
               "minWidth": "250dp",
               "minHeight": "110dp",
@@ -70,7 +70,7 @@
             },
             {
               "name": "KittyMonth",
-              "label": "Kitty Calendar",
+              "label": "Miora Calendar",
               "description": "This month",
               "minWidth": "250dp",
               "minHeight": "250dp",

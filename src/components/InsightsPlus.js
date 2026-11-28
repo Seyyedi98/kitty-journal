@@ -218,7 +218,7 @@ function PosterTile({ value, label, c }) {
 export function ShareStatsCard({ t, c, rtl, num, today, rangeLabel, totals, moodCounts, avg, longestRun, topTag, topPlace }) {
   const shotRef = useRef(null);
   const [busy, setBusy] = useState('');
-  const title = `Kitty Journal · ${rangeLabel}`;
+  const title = `Miora · ${rangeLabel}`;
   const send = async (how) => {
     if (busy) return;
     setBusy(how);
@@ -294,7 +294,7 @@ export function ShareStatsCard({ t, c, rtl, num, today, rangeLabel, totals, mood
               ) : null}
             </View>
           ) : null}
-          <Text style={{ color: c.muted, fontSize: 10, textAlign: 'center' }}>🐾 Kitty Journal 🐾</Text>
+          <Text style={{ color: c.muted, fontSize: 10, textAlign: 'center' }}>🐾 Miora 🐾</Text>
         </View>
       </View>
     </Card>

@@ -2,6 +2,7 @@
 import * as Print from 'expo-print';
 import { captureRef } from 'react-native-view-shot';
 import { fs } from './fs';
+import { manipulate } from './manipulate';
 import { shareFile } from './share';
 import { canSaveToDevice, saveFileToDevice } from './saveToDevice';
 
@@ -9,7 +10,7 @@ export { canSaveToDevice };
 
 // ASCII only: Android's share FileProvider rejects file names with non-Latin letters ("Not allowed to read file under given URL").
 const slug = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
-const fileBase = (title, dateKey) => ['kitty', String(dateKey || '').replace(/[^0-9-]/g, ''), slug(title)].filter(Boolean).join('-');
+const fileBase = (title, dateKey) => ['miora', String(dateKey || '').replace(/[^0-9-]/g, ''), slug(title)].filter(Boolean).join('-');
 
 /**
  * Writes base64 data into our own cache file. The files Print / view-shot create live in
@@ -50,13 +51,26 @@ export async function deliverFile(file, mode, dialogTitle) {
 }
 
 /** Photos as data: URIs so the PDF is self-contained. Missing files are skipped. */
+export const PDF_PHOTO_EDGE = 1000;
+export const PDF_PHOTO_QUALITY = 0.7;
+const PDF_SKIP_BYTES = 150 * 1024;
+
 export async function photoDataUris(names) {
   const out = [];
   for (const name of names) {
+    const src = `${fs.attachmentsDir}${name}`;
+    let small = null;
     try {
-      out.push(`data:image/jpeg;base64,${await fs.readBase64(`${fs.attachmentsDir}${name}`)}`);
+      // One photo at a time, shrunk first: a full-size photo as base64 is ~0.5 MB of text, and a
+      // month book holds dozens. If shrinking fails, the original is used as before.
+      // Small files are used as they are (shrinking would only enlarge a small picture).
+      const bytes = await fs.size(src).catch(() => 0);
+      if (bytes > PDF_SKIP_BYTES) small = await manipulate(src, { resize: { width: PDF_PHOTO_EDGE }, quality: PDF_PHOTO_QUALITY }).catch(() => null);
+      out.push(`data:image/jpeg;base64,${await fs.readBase64(small ? small.uri : src)}`);
     } catch {
       /* skip a missing photo */
+    } finally {
+      if (small) await fs.remove(small.uri).catch(() => {});
     }
   }
   return out;

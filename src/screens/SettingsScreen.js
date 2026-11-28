@@ -4,11 +4,9 @@ import {
   Archive,
   Bell,
   Crown,
-  UserRound,
   Palette,
   ChevronLeft,
   ChevronRight,
-  Heart,
   HardDrive,
   Info,
   LifeBuoy,
@@ -27,6 +25,7 @@ import CatImage from "../components/CatImage";
 
 const PLUS_IMAGE = require("../../assets/images/plus-cat.png");
 const SETTINGS_CAT = require("../../assets/images/settings-cat.png");
+const ACCOUNT_CAT = require("../../assets/images/account-cat.webp");
 
 const themeLabelKey = (key) =>
   `theme${String(key).charAt(0).toUpperCase()}${String(key).slice(1)}`;
@@ -85,6 +84,25 @@ export default function SettingsScreen({
         </Text>
         <CatImage source={SETTINGS_CAT} width={104} />
       </View>
+
+      <Pressable
+        onPress={() => onOpen("account")}
+        accessibilityRole="button"
+        accessibilityLabel={t.account}
+        style={[
+          s.accountCard,
+          { backgroundColor: c.card, borderColor: c.line, flexDirection: rtl ? "row-reverse" : "row" },
+        ]}
+      >
+        <Image source={ACCOUNT_CAT} style={s.accountImg} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={{ color: c.ink, fontSize: 16, fontWeight: "800", textAlign: align }}>{t.account}</Text>
+          <Text numberOfLines={2} style={{ color: c.muted, fontSize: 12, lineHeight: 18, textAlign: align }}>
+            {user ? (user.name ? fmt(t.accSignedInAs, { name: user.name }) : fmt(t.accSignedInPhone, { phone: user.phone || "" })) : t.accRowHint}
+          </Text>
+        </View>
+        {chevron}
+      </Pressable>
 
       {!premium ? (
         <Pressable
@@ -145,62 +163,6 @@ export default function SettingsScreen({
         </Pressable>
       ) : null}
 
-      <Card c={c} rtl={rtl} style={{ gap: 0 }}>
-        <LinkRow
-          icon={UserRound}
-          title={t.account}
-          subtitle={
-            user
-              ? fmt(t.accSignedInAs, { name: user.name || user.phone })
-              : t.accRowHint
-          }
-          onPress={() => onOpen("account")}
-          trailing={chevron}
-          c={c}
-          rtl={rtl}
-        />
-        <LinkRow
-          icon={LifeBuoy}
-          title={t.support}
-          subtitle={t.supportRowHint}
-          onPress={() => onOpen("support")}
-          trailing={
-            <View
-              style={{
-                flexDirection: rtl ? "row-reverse" : "row",
-                alignItems: "center",
-                gap: 8,
-              }}
-            >
-              {supportUnread ? (
-                <View
-                  style={{
-                    width: 9,
-                    height: 9,
-                    borderRadius: 5,
-                    backgroundColor: c.accent,
-                  }}
-                  accessibilityLabel={t.supportAnswered}
-                />
-              ) : null}
-              {chevron}
-            </View>
-          }
-          c={c}
-          rtl={rtl}
-        />
-        <LinkRow
-          icon={Info}
-          title={t.about}
-          subtitle={t.aboutRowHint}
-          onPress={() => onOpen("about")}
-          trailing={chevron}
-          c={c}
-          rtl={rtl}
-          last
-        />
-      </Card>
-
       <Card title={t.settingsGeneral} c={c} rtl={rtl}>
         <Text style={[s.label, { color: c.muted, textAlign: align }]}>
           {t.language}
@@ -234,7 +196,7 @@ export default function SettingsScreen({
         />
       </Card>
 
-      <Card c={c} rtl={rtl} style={{ gap: 0 }}>
+      <Card title={t.settingsData} c={c} rtl={rtl} style={{ gap: 0 }}>
         <LinkRow
           icon={Palette}
           title={t.appearance}
@@ -243,11 +205,7 @@ export default function SettingsScreen({
           trailing={chevron}
           c={c}
           rtl={rtl}
-          last
         />
-      </Card>
-
-      <Card title={t.settingsData} c={c} rtl={rtl} style={{ gap: 0 }}>
         <LinkRow
           icon={Archive}
           title={t.backup}
@@ -309,38 +267,48 @@ export default function SettingsScreen({
         />
       </Card>
 
-      <View
-        style={[
-          s.privacy,
-          { backgroundColor: c.card, borderColor: c.line },
-          rtl && s.rowReverse,
-        ]}
-      >
-        <Heart size={20} color={c.sageDark} />
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: c.ink,
-              fontSize: 13,
-              fontWeight: "700",
-              textAlign: align,
-            }}
-          >
-            {t.privacyTitle}
-          </Text>
-          <Text
-            style={{
-              color: c.muted,
-              fontSize: 11,
-              lineHeight: 17,
-              marginTop: 5,
-              textAlign: align,
-            }}
-          >
-            {t.privacyNote}
-          </Text>
-        </View>
-      </View>
+      <Card c={c} rtl={rtl} style={{ gap: 0, marginTop: 14 }}>
+        <LinkRow
+          icon={LifeBuoy}
+          title={t.support}
+          subtitle={t.supportRowHint}
+          onPress={() => onOpen("support")}
+          trailing={
+            <View
+              style={{
+                flexDirection: rtl ? "row-reverse" : "row",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              {supportUnread ? (
+                <View
+                  style={{
+                    width: 9,
+                    height: 9,
+                    borderRadius: 5,
+                    backgroundColor: c.accent,
+                  }}
+                  accessibilityLabel={t.supportAnswered}
+                />
+              ) : null}
+              {chevron}
+            </View>
+          }
+          c={c}
+          rtl={rtl}
+        />
+        <LinkRow
+          icon={Info}
+          title={t.about}
+          subtitle={t.aboutRowHint}
+          onPress={() => onOpen("about")}
+          trailing={chevron}
+          c={c}
+          rtl={rtl}
+          last
+        />
+      </Card>
     </ScrollView>
   );
 }
@@ -358,6 +326,16 @@ const s = StyleSheet.create({
     marginBottom: 10,
   },
   bannerImg: { width: 64, height: 64 },
+  accountCard: {
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 12,
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  accountImg: { width: 72, height: 72, borderRadius: 22 },
   bannerCta: {
     marginTop: 6,
     paddingHorizontal: 12,
@@ -378,14 +356,5 @@ const s = StyleSheet.create({
     gap: 12,
     marginTop: -4,
     marginBottom: 8,
-  },
-  privacy: {
-    borderWidth: 1,
-    borderRadius: 15,
-    padding: 16,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    marginTop: 14,
   },
 });

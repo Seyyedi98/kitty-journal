@@ -25,8 +25,8 @@ import { fmt } from '../i18n';
 
 const fs = deps.fs;
 const GAP = 4;
-const MAP_IMAGE_LIMIT = 80; // markers that get a photo thumbnail
-const MAX_THUMB_BYTES = 400 * 1024;
+const MAP_IMAGE_LIMIT = 40; // markers that get a photo thumbnail
+const MAX_THUMB_BYTES = 120 * 1024;
 const ENTRIES_FIRST = 10; // entries shown under a place at first
 const ENTRIES_STEP = 20; // and how many more each "show more" adds
 
@@ -390,7 +390,7 @@ export default function MemoriesScreen({ db, t, c, rtl, language, calendar, refr
                       style={[s.entryRow, { borderColor: c.line }, rtl && s.rowReverse]}
                     >
                       {photo ? (
-                        <Image source={{ uri: attachmentUri(fs, photo.thumb_name || photo.file_name) }} style={s.entryThumb} accessibilityIgnoresInvertColors />
+                        <Image source={{ uri: attachmentUri(fs, photo.thumb_name || photo.file_name) }} style={s.entryThumb} resizeMethod="resize" accessibilityIgnoresInvertColors />
                       ) : (
                         <View style={[s.entryThumb, { backgroundColor: c.sage, alignItems: 'center', justifyContent: 'center' }]}>
                           <MapPin size={16} color={c.sageDark} />

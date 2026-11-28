@@ -155,6 +155,7 @@ import AccountScreen from "./src/screens/AccountScreen";
 import { AccountProvider, useAccount } from "./src/account/AccountContext";
 import { useRemoteConfig } from "./src/hooks/useRemoteConfig";
 import { flagOn } from "./src/account/remoteConfig";
+import { serverReady } from "./src/account/config";
 import AnnouncementCard from "./src/components/AnnouncementCard";
 import StoryViewer from "./src/components/StoryViewer";
 import PremiumCongrats from "./src/components/PremiumCongrats";
@@ -180,7 +181,7 @@ import { EMOTIONS } from "./src/utils/emotions";
 import { TurboModuleRegistry } from "react-native";
 
 const HOME_CAT = require("./assets/images/home-cat.png"); // 900 x 594 (transparent)
-const APP_LOGO = require("./assets/images/logo.png"); // the app icon, shown in the top bar
+const APP_LOGO = require("./assets/icon.png"); // the app icon itself (same file the launcher uses), shown in the top bar
 
 // Lock screen rotate
 // useEffect(() => {
@@ -278,12 +279,29 @@ function AppShell() {
   const [subScreen, setSubScreen] = useState(null); // null | "premium" | "appearance" | "trash" | "tags" | "backup" | "storage" | "reminders" | "lock" | "account" | "support" | "about"
   const [trashCount, setTrashCount] = useState(0);
   const [ready, setReady] = useState(false);
+  // The saved language is read first thing, so the loading screen is already in the user's language (not always English).
+  const [languageKnown, setLanguageKnown] = useState(false);
+  useEffect(() => {
+    let off = false;
+    loadSettings(db)
+      .then((saved) => { if (!off && LANGUAGES.includes(saved.language)) setLanguage(saved.language); })
+      .catch(() => {})
+      .finally(() => { if (!off) setLanguageKnown(true); });
+    return () => { off = true; };
+  }, [db]);
+  // The splash stays up for at least 2 seconds, even when everything is ready sooner.
+  const [splashDone, setSplashDone] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSplashDone(true), 2000);
+    return () => clearTimeout(id);
+  }, []);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const account = useAccount();
   const exitAsked = useRef(0);
   const [theme, setTheme] = useState(DEFAULT_THEME);
   // Premium comes only from the server (entitlement), and only for a signed-in user. The last known answer is kept for offline use.
   const premium = Boolean(account.user) && account.premium === true;
+  const [premiumAfterLogin, setPremiumAfterLogin] = useState(false); // opened Plus while logged out: log in first, then go on to Plus
   const [premiumAsk, setPremiumAsk] = useState(null); // feature key of the open "needs Premium" popup
   // Only capsules that open AFTER this moment (the first run of the feature on this phone) can raise the popup,
   // so a restored backup full of old, already-open capsules never shows a pile of "new letters".
@@ -519,6 +537,37 @@ function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewId, pendingCapsules]);
   const congratsOpen = Boolean(account.payment && account.payment.status === "paid");
+  // Plus is opened while logged out: show the login page first; once the account is complete, go on to Plus.
+  useEffect(() => {
+    if (!premiumAfterLogin) return;
+    if (subScreen !== "account") {
+      setPremiumAfterLogin(false);
+      return;
+    }
+    if (account.user && account.user.name) {
+      setPremiumAfterLogin(false);
+      setSubScreen("premium");
+    }
+  }, [premiumAfterLogin, subScreen, account.user]);
+  // A purchase went through: leave the Plus page, land on Home and show the congratulations there.
+  useEffect(() => {
+    if (!congratsOpen) return;
+    setPremiumAfterLogin(false);
+    setPremiumAsk(null);
+    setNotebooksOpen(false);
+    setSubScreen(null);
+    setSettingsOpen(false);
+    setTab("home");
+  }, [congratsOpen]);
+  // read by openPremium, which lives in a memoised context and would otherwise see an old login state
+  const loginFirstRef = useRef(false);
+  loginFirstRef.current = Boolean(account.ready && !account.user && serverReady() && flagOn(remote.config, "journal_payment"));
+  const openSub = (key) => {
+    if (key === "premium" && loginFirstRef.current) {
+      setPremiumAfterLogin(true);
+      setSubScreen("account");
+    } else setSubScreen(key);
+  };
   const capsulePopupItems =
     ready && !loadError && !showOnboarding && !congratsOpen && !editorVisible && previewId == null && !notebooksOpen && !premiumAsk
       ? pendingCapsules
@@ -794,9 +843,10 @@ function AppShell() {
         source={APP_LOGO}
         style={styles.brandLogo}
         resizeMode="contain"
+        resizeMethod="resize"
         accessibilityIgnoresInvertColors
       />
-      <Text style={[styles.brand, { color: c.ink }]}>Kitty Journal</Text>
+      <Text style={[styles.brand, { color: c.ink }, language === "fa" && { letterSpacing: 0 }]}>{t.appName}</Text>
       <View style={{ flex: 1 }} />
       <Text
         style={[
@@ -999,7 +1049,7 @@ function AppShell() {
         theme={theme}
         setTheme={changeTheme}
         dark={dark}
-        onOpen={setSubScreen}
+        onOpen={openSub}
         premium={premium}
         trashCount={trashCount}
         lockEnabled={lock.config.enabled}
@@ -1110,7 +1160,10 @@ function AppShell() {
     setNotebooksOpen(false); // a full-screen modal would otherwise stay on top of the Plus page
     setPreviewId(null);
     setTab("home");
-    setSubScreen("premium");
+    if (loginFirstRef.current) {
+      setPremiumAfterLogin(true);
+      setSubScreen("account");
+    } else setSubScreen("premium");
     setSettingsOpen(true);
   };
   const premiumCtx = useMemo(
@@ -1130,7 +1183,7 @@ function AppShell() {
     />
   );
 
-  if (!lock.ready) return <SplashScreen label={t.preparing} />;
+  if (!lock.ready || !splashDone) return <SplashScreen label={t.preparing} name={t.appName} tagline={t.appTagline} fa={language === "fa"} showText={languageKnown} />;
   if (lock.locked)
     return (
       <View style={[styles.safeRoot, { backgroundColor: c.bg }]}>
@@ -1143,7 +1196,7 @@ function AppShell() {
       </View>
     );
 
-  if (!ready) return <SplashScreen label={t.preparing} />;
+  if (!ready) return <SplashScreen label={t.preparing} name={t.appName} tagline={t.appTagline} fa={language === "fa"} showText={languageKnown} />;
 
   if (showOnboarding && ready)
     return (

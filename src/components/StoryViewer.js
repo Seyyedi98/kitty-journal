@@ -99,7 +99,7 @@ export default function StoryViewer({ group, db, onClose, onOpenEntry, t, c, rtl
   return (
     <Modal visible={visible} animationType="fade" transparent={false} onRequestClose={onClose}>
       <View style={[s.page, { width, height, backgroundColor: photo ? '#000' : c.sage }]} testID="story-viewer">
-        {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [photo]: true }))} /> : null}
+        {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" resizeMethod="resize" onError={() => setBroken((b) => ({ ...b, [photo]: true }))} /> : null}
         {photo ? <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.28)' }]} /> : null}
 
         {/* One touch area. A tap: the side touched decides (physical left/right, so the layout direction cannot flip it).

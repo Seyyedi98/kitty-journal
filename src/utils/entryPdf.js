@@ -72,12 +72,12 @@ h1.title { margin: 8px 0 14px; font-size: 32px; line-height: 1.25; color: ${v.in
 .body ul[data-todo] > li[data-done] { color: ${v.muted}; text-decoration: line-through; }
 .body blockquote { margin: 0 0 12px; padding: 2px 14px; border-${rtl ? 'right' : 'left'}: 3px solid ${v.accent}; color: ${v.muted}; }
 .body hr { border: 0; border-top: 1px solid ${v.line}; margin: 18px 0; }
-.photos { margin: 0 0 22px; display: flex; flex-wrap: wrap; gap: 10px; }
-.photos .ph { width: 100%; page-break-inside: avoid; }
-.photos img { display: block; object-fit: contain; width: 100%; height: auto; max-height: 380px; margin: 0 auto; }
-.photos.many .ph { width: calc(50% - 5px); }
+.photos { margin: 0 0 22px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+.photos .ph { box-sizing: border-box; display: block; width: fit-content; max-width: 100%; page-break-inside: avoid; }
+.photos img { display: block; width: auto; height: auto; max-width: 100%; max-height: 380px; margin: 0 auto; }
+.photos.many .ph { max-width: calc(50% - 5px); }
 .photos.many img { max-height: 210px; }
-.photos.many .ph:last-child:nth-child(odd) { width: 100%; }
+.photos.many .ph:last-child:nth-child(odd) { max-width: 100%; }
 .photos.many .ph:last-child:nth-child(odd) img { max-height: 300px; }
 .foot { margin-top: 26px; text-align: center; color: ${v.muted}; font-size: 11px; letter-spacing: .08em; }
 ${{
@@ -265,7 +265,7 @@ h1.title { font-weight: 900; font-size: 38px; letter-spacing: -.02em; margin-bot
  * @param {boolean} p.rtl
  * @param {string} p.footer         small line at the end
  */
-export function buildEntryHtml({ entry, bodyHtml, template = DEFAULT_TEMPLATE, dateText, photos = [], moodFace = '', rtl = false, footer = 'Kitty Journal', fontFaces = '', random = Math.random }) {
+export function buildEntryHtml({ entry, bodyHtml, template = DEFAULT_TEMPLATE, dateText, photos = [], moodFace = '', rtl = false, footer = 'Miora', fontFaces = '', random = Math.random }) {
   const key = VARS[template] ? template : DEFAULT_TEMPLATE;
   const v = VARS[key];
   const tags = (entry.tags || []).map((x) => `<span class="chip">#${escapeHtml(x.name)}</span>`).join('');
@@ -300,7 +300,7 @@ ${imgs ? `<div class="photos${photos.filter(Boolean).length > 1 ? ' many' : ''}"
  * @param {string} p.subtitle  e.g. "12 entries"
  * @param {Array<{entry: object, bodyHtml: string, dateText: string, photos: string[], moodFace: string}>} p.items
  */
-export function buildBookHtml({ title, subtitle = '', items, rtl = false, footer = 'Kitty Journal', fontFaces = '', template = 'kitty', stats = [], random = Math.random }) {
+export function buildBookHtml({ title, subtitle = '', items, rtl = false, footer = 'Miora', fontFaces = '', template = 'kitty', stats = [], random = Math.random }) {
   const key = VARS[template] ? template : 'kitty';
   const v = VARS[key];
   const n = key === 'kitty' ? CAT_BORDERS.length : 0; // cat dividers belong to the Kitten template only

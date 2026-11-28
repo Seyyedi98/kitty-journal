@@ -18,7 +18,7 @@ import { CompareCard, FactorsCard, PlacesCard, RhythmCard, ShareStatsCard } from
 import { avgMood, comparePeriods, hourSlots, moodFactors, topPlaces, wordFigures, writingRuns } from '../utils/insightsPlus';
 import { insightsFixes, insightsPlusText } from '../i18n/insightsPlus';
 
-const INSIGHTS_CAT = require('../../assets/images/analytics-cat.png');
+const INSIGHTS_CAT = require('../../assets/images/analytics-cat.webp');
 
 const CHART_H = 84;
 

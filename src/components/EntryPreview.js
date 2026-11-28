@@ -252,7 +252,7 @@ export default function EntryPreview({
         photos: uris,
         moodFace: mood ? MOOD_IMAGES[mood.key] : "",
         rtl,
-        footer: "Kitty Journal",
+        footer: "Miora",
       });
       const file = await makePdfFile(doc, fileInfo);
       const r = await deliverFile(file, mode, fileInfo.dialogTitle);
@@ -353,6 +353,7 @@ export default function EntryPreview({
                             backgroundColor: c.card,
                           }}
                           resizeMode="cover"
+                          resizeMethod="resize"
                           onError={() =>
                             setFailed((prev) => ({ ...prev, [p.id]: true }))
                           }
